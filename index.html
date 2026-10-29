@@ -2,7 +2,8 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <title>Barley Pangenome Rail Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pangenome Rail Map</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         :root {
@@ -18,16 +19,16 @@
             --status-text: #333333;
             --dim-text: #666666;
             --ruler-line: #cccccc;
-            
+
             --primary-color: #006b5b;
             --secondary-color: #c2185b;
             --fwd-color: #1b5e20;
             --rev-color: #b71c1c;
-            
+
             /* Darker pipes for light mode */
-            --pipe-fill: #d1d5db; 
+            --pipe-fill: #d1d5db;
             --pipe-hover: #9ca3af;
-            
+
             --tooltip-bg: rgba(255, 255, 255, 0.98);
             --tooltip-border: #cccccc;
             --tooltip-text: #222222;
@@ -46,35 +47,37 @@
             --status-text: #aaaaaa;
             --dim-text: #aaaaaa;
             --ruler-line: #555555;
-            
+
             --primary-color: #00ffcc;
             --secondary-color: #ff66cc;
             --fwd-color: #4CAF50;
             --rev-color: #FF5252;
-            
+
             /* Lighter pipes for dark mode */
-            --pipe-fill: #2d3748; 
+            --pipe-fill: #2d3748;
             --pipe-hover: #4a5568;
-            
+
             --tooltip-bg: rgba(0, 0, 0, 0.95);
             --tooltip-border: #444444;
             --tooltip-text: #ffffff;
         }
 
-        body { font-family: sans-serif; margin: 0; background: var(--bg-color); color: var(--text-color); overflow: hidden; transition: background 0.3s, color 0.3s; }
+        body { font-family: sans-serif; margin: 0; background: var(--bg-color); color: var(--text-color); overflow: hidden; transition: background 0.3s, color 0.3s; display: flex; flex-direction: column; height: 100vh; }
         #toolbar { background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); z-index: 100; position: relative; padding: 10px 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0px 2px 5px rgba(0,0,0,0.05); transition: background 0.3s; }
-        .row { display: flex; gap: 15px; align-items: center; }
-        
-        #viewer { 
-            width: 100vw; 
-            height: calc(100vh - 100px); 
-            cursor: grab; 
-            transform: translateZ(0); 
+        .row { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; row-gap: 8px; }
+
+        #viewer {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+            cursor: grab;
+            transform: translateZ(0);
         }
         #viewer:active { cursor: grabbing; }
-        
-        select, input[type="number"], input[type="text"] { background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); padding: 5px; height: 32px; border-radius: 4px; outline: none; }
-        select[multiple] { height: 40px; width: 150px; }
+        #viewer svg { display: block; }
+
+        select, input[type="number"], input[type="text"] { background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); padding: 5px; height: 32px; border-radius: 4px; outline: none; box-sizing: border-box; }
         select:disabled, input:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; }
         input[type="number"] { width: 120px; font-family: monospace; }
         input[type="text"] { width: 160px; font-family: monospace; }
@@ -82,26 +85,56 @@
         button:hover { background: #2980b9; }
         .theme-btn { background: var(--status-bg); color: var(--text-color); border: 1px solid var(--input-border); }
         .theme-btn:hover { background: var(--input-border); }
-        
-        #status { font-family: monospace; font-size: 13px; padding: 5px 10px; border-radius: 4px; background: var(--status-bg); color: var(--status-text); font-weight: bold;}
+
+        #status { font-family: monospace; font-size: 13px; padding: 5px 10px; border-radius: 4px; background: var(--status-bg); color: var(--status-text); font-weight: bold; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #toolbar > .row:first-child { flex-wrap: nowrap; }
+        #toolbar > .row:first-child > :not(#status) { flex-shrink: 0; white-space: nowrap; }
+        @media (max-width: 900px) { #toolbar > .row:first-child { flex-wrap: wrap; } }
         .info-text { font-size: 13px; color: var(--dim-text); }
-        
+
+        /* Genome picker */
+        #genome-picker { position: relative; margin-left: auto; }
+        #genome-panel { position: absolute; right: 0; top: 38px; width: 260px; background: var(--toolbar-bg); border: 1px solid var(--toolbar-border); border-radius: 6px; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); padding: 8px; z-index: 200; display: flex; flex-direction: column; gap: 6px; }
+        #genome-panel[hidden] { display: none; }
+        #genome-panel input[type="text"] { width: 100%; }
+        .panel-actions { display: flex; justify-content: space-between; align-items: center; }
+        .panel-actions button { height: 26px; padding: 2px 10px; font-size: 12px; }
+        #genomeList { max-height: 50vh; overflow-y: auto; font-size: 13px; }
+        #genomeList label { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 3px; cursor: pointer; font-family: monospace; }
+        #genomeList label:hover { background: var(--status-bg); }
+        .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+        /* Chromosome overview bar */
+        #overview { display: flex; align-items: center; gap: 12px; padding: 5px 15px; background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); font-size: 12px; }
+        #overview.empty { visibility: hidden; }
+        #overview-track { position: relative; flex: 1; height: 14px; background: var(--pipe-fill); border-radius: 7px; cursor: pointer; touch-action: none; }
+        #overview-window { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--primary-color); opacity: 0.6; border-radius: 7px; pointer-events: none; }
+        #overview-label { font-family: monospace; color: var(--dim-text); white-space: nowrap; }
+
+        /* Highlighted genomes legend */
+        #legend { position: absolute; left: 12px; bottom: 12px; background: var(--tooltip-bg); border: 1px solid var(--tooltip-border); border-radius: 6px; padding: 8px 10px; font-size: 12px; max-height: 40%; overflow-y: auto; z-index: 5; cursor: default; }
+        #legend[hidden] { display: none; }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-family: monospace; padding: 1px 0; }
+        .legend-remove { cursor: pointer; color: var(--dim-text); margin-left: auto; padding-left: 10px; }
+        .legend-remove:hover { color: var(--rev-color); }
+        .legend-note { color: var(--dim-text); margin-top: 4px; }
+
         .ruler-line { stroke: var(--ruler-line); stroke-width: 1px; stroke-dasharray: 4,4; }
         .ruler-text { fill: #f39c12; font-size: 13px; text-anchor: middle; font-family: monospace; font-weight: bold; }
-        
+
         /* Annotations - Increased font size for legibility */
         .anno-text { fill: var(--primary-color); font-size: 15px; text-anchor: middle; font-weight: bold; transition: fill 0.2s, opacity 0.2s; }
         .anno-text.linked-anno { cursor: pointer; }
         .anno-text.linked-anno:hover { text-decoration: underline; opacity: 0.7; }
         .panbart-text { fill: var(--secondary-color); font-size: 15px; text-anchor: middle; font-weight: bold; cursor: pointer; transition: fill 0.2s, opacity 0.2s; }
         .panbart-text:hover { text-decoration: underline; opacity: 0.7; }
-        
+
         /* Connectors and Pipes */
         .transition-ribbon { fill: var(--pipe-fill); cursor: pointer; transition: fill 0.2s; }
         .base-pipe { fill: var(--pipe-fill); transition: fill 0.2s; }
-        
+
         #tooltip { position: absolute; background: var(--tooltip-bg); padding: 12px; border-radius: 8px; border: 1px solid var(--tooltip-border); color: var(--tooltip-text); font-size: 13px; max-width: 400px; display: none; pointer-events: none; z-index: 10; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); line-height: 1.4; transition: background 0.3s, color 0.3s; }
-        
+
         #version-tag { position: fixed; bottom: 10px; right: 15px; background: var(--tooltip-bg); padding: 5px 10px; border-radius: 4px; font-family: monospace; font-size: 11px; color: var(--dim-text); border: 1px solid var(--tooltip-border); z-index: 1000; pointer-events: none; }
     </style>
 </head>
@@ -110,7 +143,7 @@
 <div id="toolbar">
     <div class="row">
         <strong>Pangenome Map</strong>
-        
+
         <label for="graphSelect">Graph:</label>
         <select id="graphSelect">
             <option value="">-- Select --</option>
@@ -122,25 +155,34 @@
         <select id="chromSelect" disabled>
             <option value="">-- Select graph first --</option>
         </select>
-        
+
         <div id="status">Select a graph to begin.</div>
-        
-        <label style="margin-left:auto;" for="samplePicker">Highlight Genomes:</label>
-        <select id="samplePicker" multiple disabled></select>
-        
+
+        <div id="genome-picker">
+            <button class="theme-btn" id="samplePicker" disabled>Highlight Genomes ▾</button>
+            <div id="genome-panel" hidden>
+                <input type="text" id="genomeFilter" placeholder="Filter genomes..." autocomplete="off">
+                <div class="panel-actions">
+                    <span class="info-text" id="genomeCount"></span>
+                    <button id="genomeClear">Clear</button>
+                </div>
+                <div id="genomeList"></div>
+            </div>
+        </div>
+
         <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark Mode</button>
     </div>
     <div class="row">
         <span class="info-text">🖱️ Click & Drag to Pan | Scroll to Zoom</span>
-        
+
         <div style="margin-left:auto; display:flex; gap: 10px; align-items:center;">
-            <label class="info-text">Find Gene:</label>
+            <label class="info-text" for="geneSearch">Find Gene:</label>
             <input type="text" id="geneSearch" placeholder="e.g. 1HG0000030" disabled>
             <button id="geneSearchButton" onclick="searchGene()" disabled>Find</button>
         </div>
 
         <div style="margin-left:15px; border-left: 1px solid var(--toolbar-border); padding-left: 15px; display:flex; gap: 10px; align-items:center;">
-            <label class="info-text">Jump Coord:</label>
+            <label class="info-text" for="jumpStart">Jump Coord:</label>
             <input type="number" id="jumpStart" placeholder="Start Base" disabled>
             <input type="number" id="jumpEnd" placeholder="End Base (Opt)" disabled>
             <button id="jumpButton" onclick="jumpToRegion()" disabled>Go</button>
@@ -148,24 +190,40 @@
     </div>
 </div>
 
-<div id="viewer"></div>
+<div id="overview" class="empty" title="Click or drag to move along the chromosome">
+    <div id="overview-track"><div id="overview-window"></div></div>
+    <span id="overview-label"></span>
+</div>
+
+<div id="viewer">
+    <div id="legend" hidden></div>
+</div>
 <div id="tooltip"></div>
-<div id="version-tag">Build: 2026-10-13 | v2.2 (Added pangenome choice, including Wheat30)</div>
+<div id="version-tag">Build: 2026-10-29 | v2.3 (Faster rendering, overview bar, genome legend)</div>
 
 <script>
-    function toggleTheme() {
-        const doc = document.documentElement;
-        const toggleBtn = document.getElementById('themeToggle');
-        if (doc.getAttribute('data-theme') === 'light') {
-            doc.setAttribute('data-theme', 'dark');
-            toggleBtn.innerText = '☀️ Light Mode';
-        } else {
-            doc.setAttribute('data-theme', 'light');
-            toggleBtn.innerText = '🌙 Dark Mode';
-        }
+    // Bump when the data files change, so browsers re-download them instead of using their cache
+    const DATA_VERSION = "2026-10-13";
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('themeToggle').innerText = theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
     }
 
-    const width = window.innerWidth, height = window.innerHeight - 100;
+    function toggleTheme() {
+        const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        applyTheme(theme);
+        try { localStorage.setItem('theme', theme); } catch (e) {}
+    }
+
+    try {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) applyTheme(savedTheme);
+        else if (window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
+    } catch (e) {}
+
+    const viewerDiv = document.getElementById("viewer");
+    let width = viewerDiv.clientWidth, height = viewerDiv.clientHeight;
     const svg = d3.select("#viewer").append("svg").attr("width", width).attr("height", height);
     const g = svg.append("g");
     const tooltip = d3.select("#tooltip");
@@ -199,21 +257,31 @@
             ["chr7B", "Wheat30_mmap_pro_chr7B.json.gz"]
         ]
     };
-    let globalData = null;       
-    let currentTransform = d3.zoomIdentity.translate(50, height / 2 + 100); 
+    let globalData = null;
+    let currentTransform = d3.zoomIdentity.translate(50, height / 2 + 100);
     let pendingJump = null;
     let loadRequestId = 0;
 
-    const colWidth = 300; 
-    const transitionWidth = 100; 
+    const colWidth = 300;
+    const transitionWidth = 100;
     const railWidth = colWidth - transitionWidth;
-    const colorScale = d3.scaleOrdinal(d3.schemeSet2);
-    
+    const strandOffset = 4; // vertical offset of the +/- wires inside mixed-strand pipes
+    const minZoom = 0.02;
+    // Assigned in selection order, so the first 20 highlighted genomes all get distinct colours
+    const colorScale = d3.scaleOrdinal([...d3.schemeTableau10, ...d3.schemeSet1.slice(0, 8), "#17becf", "#bcbd22"]);
+    const formatBp = d3.format(",");
+
     const lineGen = d3.linkHorizontal().x(d => d.x).y(d => d.y);
 
     let globalGeneIndex = [];
+    let panbartByChrom = new Map(); // chrom -> { genes sorted by start, starts }
+    let selectedSamples = [];       // highlighted genomes, in the order they were picked
 
-    function updateURLParams(params) {
+    function escapeHtml(text) {
+        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function updateURLParams(params, { replace = false } = {}) {
         const url = new URL(window.location);
         url.searchParams.delete('region');
         url.searchParams.delete('graph');
@@ -230,10 +298,12 @@
             const coordinates = params.end ? `${params.start}-${params.end}` : params.start;
             url.searchParams.set('region', `${params.graph}/${params.chrom}/${coordinates}`);
         }
-        window.history.pushState({}, '', url);
+        if (replace) window.history.replaceState({}, '', url);
+        else window.history.pushState({}, '', url);
     }
 
-    function checkUrlOnLoad() {
+    // Shows the view described by the URL; used on first load and on browser back/forward
+    function applyUrlState() {
         const urlParams = new URLSearchParams(window.location.search);
         const regionParam = urlParams.get('region');
         const graphParam = urlParams.get('graph');
@@ -247,37 +317,49 @@
         if (!targetGraph || !graphChromosomes[targetGraph]) return;
 
         const graphSelect = document.getElementById('graphSelect');
-        graphSelect.value = targetGraph;
-        graphSelect.dispatchEvent(new Event('change'));
+        if (graphSelect.value !== targetGraph) {
+            graphSelect.value = targetGraph;
+            graphSelect.dispatchEvent(new Event('change'));
+        }
 
         const chromSelect = document.getElementById('chromSelect');
         if (chromParam && startParam) {
             const targetOption = Array.from(chromSelect.options).find(option => option.text === chromParam);
             if (targetOption) {
-                chromSelect.value = targetOption.value;
                 document.getElementById('jumpStart').value = startParam;
-                if (endParam) document.getElementById('jumpEnd').value = endParam;
-                pendingJump = {
+                document.getElementById('jumpEnd').value = endParam || "";
+                if (geneParam) document.getElementById('geneSearch').value = geneParam;
+                const jump = {
                     start: parseInt(startParam, 10),
                     end: endParam ? parseInt(endParam, 10) : null,
                     gene: geneParam
                 };
-                chromSelect.dispatchEvent(new Event('change'));
+                if (chromSelect.value === targetOption.value && globalData && globalData.colStarts) {
+                    executeJump(jump.start, jump.end, jump.gene);
+                } else if (chromSelect.value === targetOption.value) {
+                    pendingJump = jump; // this chromosome is still loading
+                } else {
+                    chromSelect.value = targetOption.value;
+                    pendingJump = jump;
+                    chromSelect.dispatchEvent(new Event('change'));
+                }
                 return;
             }
         }
 
         if (geneParam) {
             document.getElementById('geneSearch').value = geneParam;
-            searchGene();
+            searchGene({ fromUrl: true });
         }
     }
+
+    window.addEventListener('popstate', applyUrlState);
 
     async function loadGeneIndexes() {
         const files = [ { file: "pgsb_genes.tsv", source: "PGSB" }, { file: "panbart_graph.tsv", source: "PanBaRT" } ];
         for (const item of files) {
             try {
-                const response = await fetch(item.file + "?t=" + new Date().getTime());
+                const response = await fetch(item.file + "?v=" + DATA_VERSION);
                 if (!response.ok) throw new Error(`HTTP ${response.status} loading ${item.file}`);
                 const text = await response.text();
                 text.split("\n").forEach(line => {
@@ -287,34 +369,56 @@
                     if (isNaN(start) || isNaN(end)) return;
                     globalGeneIndex.push({
                         name: parts[0], graphChrom: parts[1], chrom: parts[1].split("_")[0],
-                        start: start, end: end, source: item.source, graph: "Pan76"
+                        start: start, end: end, strand: parts[4], source: item.source, graph: "Pan76"
                     });
                 });
             } catch (err) {
                 console.warn(`Could not load ${item.file}:`, err);
             }
         }
+
+        // Sorted per-chromosome PanBaRT lists, so rendering can binary-search the visible genes
+        d3.group(globalGeneIndex.filter(gene => gene.source === "PanBaRT"), gene => gene.chrom).forEach((genes, chrom) => {
+            genes.sort((a, b) => a.start - b.start);
+            panbartByChrom.set(chrom, { genes, starts: genes.map(gene => gene.start) });
+        });
+
         if (!document.getElementById('chromSelect').value) {
             statusDiv.style.color = "var(--dim-text)";
             statusDiv.innerText = `Select a graph to begin. ${globalGeneIndex.length} Pan76 gene records indexed.`;
         }
-        checkUrlOnLoad();
+        applyUrlState();
     }
 
     loadGeneIndexes();
 
-    const zoom = d3.zoom().scaleExtent([0.02, 10]).on("zoom", e => {
+    const zoom = d3.zoom().scaleExtent([minZoom, 10]).on("zoom", e => {
         g.attr("transform", e.transform);
         currentTransform = e.transform;
         tooltip.style("display", "none");
-        if (globalData) renderVisibleChunk();
+        if (globalData && globalData.colStarts) {
+            renderVisibleChunk();
+            updateOverview();
+        }
     });
     svg.call(zoom).call(zoom.transform, currentTransform);
+
+    window.addEventListener('resize', () => {
+        width = viewerDiv.clientWidth;
+        height = viewerDiv.clientHeight;
+        svg.attr("width", width).attr("height", height);
+        lastRenderStart = -1;
+        if (globalData && globalData.colStarts) {
+            renderVisibleChunk();
+            updateOverview();
+        }
+    });
 
     function setChromosomeControlsEnabled(enabled) {
         ["samplePicker", "geneSearch", "geneSearchButton", "jumpStart", "jumpEnd", "jumpButton"].forEach(id => {
             document.getElementById(id).disabled = !enabled;
         });
+        if (!enabled) document.getElementById('genome-panel').hidden = true;
     }
 
     document.getElementById('graphSelect').addEventListener('change', e => {
@@ -330,7 +434,11 @@
         chromSelect.value = "";
         globalData = null;
         pendingJump = null;
-        d3.select("#samplePicker").selectAll("option").remove();
+        selectedSamples = [];
+        colorScale.domain([]);
+        renderGenomeList();
+        updateLegend();
+        updateOverview();
         setChromosomeControlsEnabled(false);
         g.selectAll("*").remove();
         if (graphId) {
@@ -342,33 +450,54 @@
         }
     });
 
+    // Passes the response bytes through unchanged while reporting download progress
+    function trackDownload(response, requestId) {
+        const total = parseInt(response.headers.get('Content-Length'), 10) || 0;
+        let loaded = 0;
+        return response.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+                loaded += chunk.byteLength;
+                if (requestId === loadRequestId) {
+                    const mb = (loaded / 1e6).toFixed(1);
+                    statusDiv.innerText = total
+                        ? `Downloading data... ${Math.round(loaded / total * 100)}% (${mb} / ${(total / 1e6).toFixed(1)} MB)`
+                        : `Downloading data... ${mb} MB`;
+                }
+                controller.enqueue(chunk);
+            }
+        }));
+    }
+
     document.getElementById('chromSelect').addEventListener('change', e => {
         const fileUrl = e.target.value;
         if (!fileUrl) return;
 
         const requestId = ++loadRequestId;
         globalData = null;
+        updateOverview();
         setChromosomeControlsEnabled(false);
         statusDiv.style.color = "#d35400";
         statusDiv.innerText = `Downloading data...`;
 
         const loadStartTime = performance.now();
-        fetch(fileUrl + "?t=" + new Date().getTime())
+        fetch(fileUrl + "?v=" + DATA_VERSION)
             .then(response => {
                 if (!response.ok) throw new Error(`HTTP ${response.status} loading ${fileUrl}`);
                 if (!response.body) throw new Error(`No response body loading ${fileUrl}`);
                 const ds = new DecompressionStream('gzip');
-                const decompressedStream = response.body.pipeThrough(ds);
+                const decompressedStream = trackDownload(response, requestId).pipeThrough(ds);
                 return new Response(decompressedStream).json();
             })
             .then(data => {
                 if (requestId !== loadRequestId) return;
                 statusDiv.innerText = "Extracting sequences...";
                 globalData = data;
-                
-                const sampSelect = d3.select("#samplePicker");
-                sampSelect.selectAll("option").remove();
-                sampSelect.selectAll("option").data(globalData.samples).enter().append("option").attr("value", d => d).text(d => d);
+
+                // Keep highlighted genomes when switching chromosome within the same graph
+                selectedSamples = selectedSamples.filter(s => globalData.samples.includes(s));
+                document.getElementById('genomeFilter').value = "";
+                renderGenomeList();
+                updateLegend();
 
                 computeChromosomeLayout(loadStartTime, requestId).then(() => {
                     if (requestId !== loadRequestId) return;
@@ -377,7 +506,7 @@
                         executeJump(pendingJump.start, pendingJump.end, pendingJump.gene);
                         pendingJump = null;
                     } else {
-                        svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(50, height / 2 + 100).scale(1));
+                        svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(50 + colWidth / 2, topAlignedY(0, 0, 1)).scale(1));
                     }
                 }).catch(error => {
                     if (requestId === loadRequestId) showError(`Could not render chromosome: ${error.message}`);
@@ -392,7 +521,7 @@
             });
     });
 
-    function searchGene() {
+    function searchGene({ fromUrl = false } = {}) {
         const queryInput = document.getElementById('geneSearch').value.trim();
         const query = queryInput.toLowerCase();
         if(!query) return;
@@ -414,7 +543,7 @@
                 document.getElementById('geneSearch').value = match.name;
                 document.getElementById('jumpStart').value = match.start;
                 document.getElementById('jumpEnd').value = match.end;
-                updateURLParams({ graph: graphId, gene: match.name, chrom: match.chrom, start: match.start, end: match.end });
+                updateURLParams({ graph: graphId, gene: match.name, chrom: match.chrom, start: match.start, end: match.end }, { replace: fromUrl });
                 if (chromSelect.value !== targetOption.value) {
                     chromSelect.value = targetOption.value;
                     pendingJump = { start: match.start, end: match.end, gene: match.name };
@@ -439,7 +568,7 @@
                 document.getElementById('jumpStart').value = start;
                 document.getElementById('jumpEnd').value = end;
                 const chromText = document.getElementById('chromSelect').selectedOptions[0].text;
-                updateURLParams({ graph: graphId, gene: match.name, chrom: chromText, start, end });
+                updateURLParams({ graph: graphId, gene: match.name, chrom: chromText, start, end }, { replace: fromUrl });
                 executeJump(start, end, match.name);
                 return;
             }
@@ -447,10 +576,12 @@
         showError(`Gene '${queryInput}' not found in ${graphId}${globalData ? " chromosome" : " gene index"}.`);
     }
 
+    let errorTimeout = null;
     function showError(msg) {
         statusDiv.style.color = "#c62828";
         statusDiv.innerText = msg;
-        setTimeout(() => {
+        clearTimeout(errorTimeout);
+        errorTimeout = setTimeout(() => {
             if (globalData) {
                 statusDiv.style.color = "var(--primary-color)";
                 statusDiv.innerText = "Chromosome loaded.";
@@ -467,7 +598,101 @@
         if (event.key === "Enter") { event.preventDefault(); searchGene(); }
     });
 
-    document.getElementById('samplePicker').addEventListener('change', () => { if(globalData) updateHighlights(); });
+    ["jumpStart", "jumpEnd"].forEach(id => document.getElementById(id).addEventListener("keypress", event => {
+        if (event.key === "Enter") { event.preventDefault(); jumpToRegion(); }
+    }));
+
+    // ---- Genome picker & legend ----
+
+    function setSampleSelected(sample, selected) {
+        selectedSamples = selectedSamples.filter(s => s !== sample);
+        if (selected) selectedSamples.push(sample);
+        syncGenomeList();
+        updateLegend();
+        if (globalData) updateHighlights();
+    }
+
+    function renderGenomeList() {
+        const list = document.getElementById('genomeList');
+        list.replaceChildren();
+        if (globalData) {
+            const filter = document.getElementById('genomeFilter').value.trim().toLowerCase();
+            globalData.samples.filter(s => s.toLowerCase().includes(filter)).forEach(sample => {
+                const label = document.createElement('label');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.dataset.sample = sample;
+                checkbox.addEventListener('change', () => setSampleSelected(sample, checkbox.checked));
+                const swatch = document.createElement('span');
+                swatch.className = 'swatch';
+                label.append(checkbox, swatch, document.createTextNode(sample));
+                list.append(label);
+            });
+        }
+        syncGenomeList();
+    }
+
+    // Updates checkboxes, swatches and counters in place (rebuilding the list would close the panel mid-click)
+    function syncGenomeList() {
+        document.querySelectorAll('#genomeList input[type="checkbox"]').forEach(checkbox => {
+            const sample = checkbox.dataset.sample;
+            checkbox.checked = selectedSamples.includes(sample);
+            checkbox.nextSibling.style.background = checkbox.checked ? colorScale(sample) : 'transparent';
+        });
+        const total = globalData ? globalData.samples.length : 0;
+        document.getElementById('genomeCount').innerText = `${selectedSamples.length} of ${total} selected`;
+        document.getElementById('samplePicker').innerText = selectedSamples.length
+            ? `Highlight Genomes (${selectedSamples.length}) ▾`
+            : "Highlight Genomes ▾";
+    }
+
+    function updateLegend() {
+        const legend = document.getElementById('legend');
+        legend.replaceChildren();
+        legend.hidden = selectedSamples.length === 0;
+        selectedSamples.forEach(sample => {
+            const item = document.createElement('div');
+            item.className = 'legend-item';
+            const swatch = document.createElement('span');
+            swatch.className = 'swatch';
+            swatch.style.background = colorScale(sample);
+            const remove = document.createElement('span');
+            remove.className = 'legend-remove';
+            remove.title = `Stop highlighting ${sample}`;
+            remove.innerText = '✕';
+            remove.addEventListener('click', () => setSampleSelected(sample, false));
+            item.append(swatch, document.createTextNode(sample), remove);
+            legend.append(item);
+        });
+        const note = document.createElement('div');
+        note.className = 'legend-note';
+        note.innerText = 'Dashed line = reverse strand (−)';
+        legend.append(note);
+    }
+
+    document.getElementById('legend').addEventListener('mousedown', e => e.stopPropagation());
+    document.getElementById('legend').addEventListener('wheel', e => e.stopPropagation());
+
+    document.getElementById('samplePicker').addEventListener('click', () => {
+        const panel = document.getElementById('genome-panel');
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) document.getElementById('genomeFilter').focus();
+    });
+    document.getElementById('genomeFilter').addEventListener('input', renderGenomeList);
+    document.getElementById('genomeClear').addEventListener('click', () => {
+        selectedSamples = [];
+        syncGenomeList();
+        updateLegend();
+        if (globalData) updateHighlights();
+    });
+    document.addEventListener('click', e => {
+        if (!document.getElementById('genome-picker').contains(e.target)) document.getElementById('genome-panel').hidden = true;
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.getElementById('genome-panel').hidden = true;
+    });
+
+    // ---- Navigation ----
 
     function jumpToRegion() {
         const start = parseInt(document.getElementById('jumpStart').value);
@@ -485,21 +710,97 @@
         }
     }
 
-    function executeJump(start, end, geneName = null) {
-        if(!globalData) return;
-        let targetIdx = globalData.columns.findIndex(c => c.start >= start);
-        if (targetIdx === -1) targetIdx = globalData.columns.length - 1;
+    // Index of the block containing a base position (or the next block, if it falls in a gap)
+    function columnIndexForPosition(pos) {
+        const i = d3.bisectRight(globalData.colStarts, pos) - 1;
+        if (i < 0) return 0;
+        if (pos <= globalData.colEnds[i]) return i;
+        return Math.min(i + 1, globalData.columns.length - 1);
+    }
 
-        const targetX = targetIdx * colWidth;
-        svg.transition().duration(1000).call(zoom.transform, d3.zoomIdentity.translate(width/2 - targetX, height/2 + 100).scale(1));
+    // Translate-y that puts the top of the pipes in blocks lo..hi (plus their gene labels and rulers) near the top of the screen
+    function topAlignedY(lo, hi, k) {
+        let topY = Infinity;
+        for (let idx = lo; idx <= hi; idx++) {
+            (globalData.segsByCol[idx] || []).forEach(s => { topY = Math.min(topY, s.y - s.base_t / 2); });
+        }
+        if (!isFinite(topY)) topY = 0;
+        return 20 - (topY - 240) * k;
+    }
+
+    function executeJump(start, end, geneName = null) {
+        if (!globalData || !globalData.colStarts) return;
+        const startIdx = columnIndexForPosition(start);
+        const endIdx = end ? columnIndexForPosition(end) : startIdx;
+        const lo = Math.min(startIdx, endIdx), hi = Math.max(startIdx, endIdx);
+
+        // Zoom out just enough to fit the whole requested region
+        const k = Math.max(minZoom, Math.min(1, (width * 0.9) / ((hi - lo + 1) * colWidth)));
+        const centerX = (lo + hi) / 2 * colWidth;
+        svg.transition().duration(1000).call(zoom.transform,
+            d3.zoomIdentity.translate(width / 2 - centerX * k, topAlignedY(lo, hi, k)).scale(k));
         statusDiv.style.color = "var(--primary-color)";
-        statusDiv.innerText = `Viewing ${geneName ? geneName : 'Region'} near ${start}`;
+        statusDiv.innerText = `Viewing ${geneName ? geneName : 'Region'} near ${formatBp(start)}`;
     }
-    
+
     function findColumnForAnnotation(gene) {
-        if (!globalData || !globalData.columns) return -1;
-        return globalData.columns.findIndex(c => gene.start >= parseInt(c.start) && gene.start <= parseInt(c.end));
+        if (!globalData || !globalData.colStarts) return -1;
+        const i = d3.bisectRight(globalData.colStarts, gene.start) - 1;
+        return (i >= 0 && gene.start <= globalData.colEnds[i]) ? i : -1;
     }
+
+    // ---- Chromosome overview bar ----
+
+    function visibleColumnRange() {
+        const n = globalData.columns.length;
+        const minX = -currentTransform.x / currentTransform.k;
+        const maxX = (width - currentTransform.x) / currentTransform.k;
+        const first = Math.max(0, Math.min(n - 1, Math.floor((minX + colWidth / 2) / colWidth)));
+        const last = Math.max(0, Math.min(n - 1, Math.floor((maxX + colWidth / 2) / colWidth)));
+        return [first, last];
+    }
+
+    function updateOverview() {
+        const overview = document.getElementById('overview');
+        if (!globalData || !globalData.colStarts) {
+            overview.classList.add('empty');
+            return;
+        }
+        overview.classList.remove('empty');
+        const n = globalData.columns.length;
+        const chromStart = globalData.colStarts[0], chromEnd = globalData.colEnds[n - 1];
+        const span = Math.max(1, chromEnd - chromStart);
+        const [first, last] = visibleColumnRange();
+        const viewStart = globalData.colStarts[first], viewEnd = globalData.colEnds[last];
+        const win = document.getElementById('overview-window');
+        win.style.left = `${(viewStart - chromStart) / span * 100}%`;
+        win.style.width = `${(viewEnd - viewStart) / span * 100}%`;
+        document.getElementById('overview-label').innerText =
+            `${globalData.columns[0].chrom}:${formatBp(viewStart)}–${formatBp(viewEnd)} of ${formatBp(chromEnd)} bp`;
+    }
+
+    function moveToOverviewPosition(event) {
+        if (!globalData || !globalData.colStarts) return;
+        const rect = document.getElementById('overview-track').getBoundingClientRect();
+        const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const n = globalData.columns.length;
+        const pos = globalData.colStarts[0] + fraction * (globalData.colEnds[n - 1] - globalData.colStarts[0]);
+        const idx = columnIndexForPosition(pos);
+        const k = currentTransform.k;
+        svg.interrupt().call(zoom.transform,
+            d3.zoomIdentity.translate(width / 2 - idx * colWidth * k, topAlignedY(idx, idx, k)).scale(k));
+    }
+
+    const overviewTrack = document.getElementById('overview-track');
+    overviewTrack.addEventListener('pointerdown', e => {
+        overviewTrack.setPointerCapture(e.pointerId);
+        moveToOverviewPosition(e);
+    });
+    overviewTrack.addEventListener('pointermove', e => {
+        if (overviewTrack.hasPointerCapture(e.pointerId)) moveToOverviewPosition(e);
+    });
+
+    // ---- Layout & rendering ----
 
     let lastRenderStart = -1;
     let lastRenderEnd = -1;
@@ -507,13 +808,13 @@
     async function computeChromosomeLayout(loadStartTime, requestId) {
         lastRenderStart = -1;
         lastRenderEnd = -1;
-        
+
         const nodeMap = new Map();
         const cols = d3.group(globalData.segments, d => d.col);
         const incomingMap = d3.group(globalData.transitions, d => d.target);
 
-        const minThickness = 6; 
-        const pipeGap = 15; 
+        const minThickness = 6;
+        const pipeGap = 15;
 
         statusDiv.style.color = "#d35400";
         statusDiv.innerText = "Indexing thickness mappings...";
@@ -524,25 +825,28 @@
         globalData.segments.forEach(d => {
             d.pos_samps = d.samples.filter(s => d.strands && d.strands[s] === '+');
             d.neg_samps = d.samples.filter(s => d.strands && d.strands[s] === '-');
-            d.base_t = minThickness + ((d.samples.length - 1) * 2.666); 
+            d.base_t = minThickness + ((d.samples.length - 1) * 2.666);
             d.is_mixed = d.pos_samps.length > 0 && d.neg_samps.length > 0;
-            d.inner_t = 2.5; 
+            d.inner_t = 2.5;
             nodeMap.set(d.id, d);
         });
 
-        let prevBackboneY = 0; 
+        let prevBackboneY = 0;
         const totalCols = globalData.columns.length;
-        const chunkSize = 500; 
+        const segsByCol = new Array(totalCols);
+        const chunkSize = 500;
         const calcStartTime = performance.now();
 
         for (let i = 0; i < totalCols; i += chunkSize) {
             if (requestId !== loadRequestId) return;
             const chunk = globalData.columns.slice(i, i + chunkSize);
-            
+
             chunk.forEach((colInfo, localIndex) => {
                 const visualIndex = i + localIndex;
                 let segsInCol = cols.get(colInfo.col) || [];
-                
+                segsByCol[visualIndex] = segsInCol;
+                if (segsInCol.length === 0) return;
+
                 if (visualIndex === 0) {
                     segsInCol.sort((a, b) => b.samples.length - a.samples.length);
                     let currentY = 0;
@@ -552,7 +856,7 @@
                     });
                     const shift = currentY / 2;
                     segsInCol.forEach(n => n.y -= shift);
-                    prevBackboneY = segsInCol.length > 0 ? segsInCol[0].y : 0; 
+                    prevBackboneY = segsInCol.length > 0 ? segsInCol[0].y : 0;
                 } else {
                     segsInCol.forEach(n => {
                         const incoming = incomingMap.get(n.id) || [];
@@ -614,33 +918,46 @@
 
             statusDiv.style.color = "#3498db";
             statusDiv.innerText = `Calculating Layout: ${progress}% (ETA: ${eta.toFixed(1)}s)`;
-            
+
             await new Promise(r => setTimeout(r, 1));
         }
 
+        // Per-block lookups, so rendering only touches the blocks on screen
+        const visualIndexByCol = new Map(globalData.columns.map((c, idx) => [c.col, idx]));
+        const transByCol = Array.from({ length: totalCols }, () => []);
+        globalData.transitions.forEach(t => {
+            const tgt = nodeMap.get(t.target);
+            if (tgt) transByCol[visualIndexByCol.get(tgt.col)].push(t);
+        });
+
         globalData.nodeMap = nodeMap;
+        globalData.segsByCol = segsByCol;
+        globalData.transByCol = transByCol;
+        globalData.colStarts = globalData.columns.map(c => parseInt(c.start, 10));
+        globalData.colEnds = globalData.columns.map(c => parseInt(c.end, 10));
         renderVisibleChunk();
-        
+        updateOverview();
+
         const totalTime = ((performance.now() - loadStartTime) / 1000).toFixed(2);
         statusDiv.style.color = "var(--primary-color)";
         statusDiv.innerText = `Success: Placed ${totalCols} blocks in ${totalTime}s`;
     }
 
     function renderVisibleChunk() {
-        if (!globalData) return;
-        
+        if (!globalData || !globalData.segsByCol) return;
+
         const minX = -currentTransform.x / currentTransform.k;
         const maxX = (width - currentTransform.x) / currentTransform.k;
-        
+
         const currentViewStart = Math.floor(minX / colWidth);
         const currentViewEnd = Math.ceil(maxX / colWidth);
 
         const safeLeft = (lastRenderStart === 0) || (currentViewStart > lastRenderStart + 5);
         const safeRight = (lastRenderEnd === globalData.columns.length - 1) || (currentViewEnd < lastRenderEnd - 5);
 
-        if (lastRenderStart !== -1 && safeLeft && safeRight) return; 
+        if (lastRenderStart !== -1 && safeLeft && safeRight) return;
 
-        const buffer = 40; 
+        const buffer = 40;
         const startVisIdx = Math.max(0, currentViewStart - buffer);
         const endVisIdx = Math.min(globalData.columns.length - 1, currentViewEnd + buffer);
 
@@ -649,15 +966,13 @@
 
         const viewCols = globalData.columns.slice(startVisIdx, endVisIdx + 1);
         if(viewCols.length === 0) return;
-    
-        const actualStartCol = viewCols[0].col;
-        const actualEndCol = viewCols[viewCols.length-1].col;
 
-        const viewSegs = globalData.segments.filter(s => s.col >= actualStartCol && s.col <= actualEndCol);
-        const viewTrans = globalData.transitions.filter(t => {
-            const targetColId = parseInt(t.target.split('_')[0].replace('c', ''));
-            return targetColId > actualStartCol && targetColId <= actualEndCol;
-        });
+        const viewSegs = [];
+        const viewTrans = [];
+        for (let idx = startVisIdx; idx <= endVisIdx; idx++) {
+            globalData.segsByCol[idx].forEach(s => viewSegs.push(s));
+            if (idx > startVisIdx) globalData.transByCol[idx].forEach(t => viewTrans.push(t));
+        }
 
         g.selectAll("*").remove();
 
@@ -666,35 +981,45 @@
             localMinY = d3.min(viewSegs, d => d.y - d.base_t/2);
             localMaxY = d3.max(viewSegs, d => d.y + d.base_t/2);
         }
-        
-        const annoTextTopY = localMinY - 110;  
-        const rulerTextTopY = localMinY - 60;  
-        const rulerLineTopY = localMinY - 40;  
-        const rulerLineBotY = localMaxY + 40;
+
+        // Labels and rulers sit just above the pipes of their own block, so they stay next to it
+        const colTop = idx => {
+            const segs = globalData.segsByCol[idx] || [];
+            return segs.length ? d3.min(segs, d => d.y - d.base_t/2) : localMinY;
+        };
+        const colBottom = idx => {
+            const segs = globalData.segsByCol[idx] || [];
+            return segs.length ? d3.max(segs, d => d.y + d.base_t/2) : localMaxY;
+        };
 
         // Keep track of how high we have stacked genes in each column
-        const colGeneOffsets = {}; 
+        const colGeneOffsets = {};
         const geneSpacing = 22; // Pixels to move up for each new gene
+        const hasPanBarLexLink = document.getElementById("graphSelect").value === "Pan76";
+        const lastVisualIdx = globalData.columns.length - 1;
 
         // Rulers & Gene Annotations (PGSB)
-        viewCols.forEach(colInfo => {
-            const visualIdx = globalData.columns.indexOf(colInfo);
+        viewCols.forEach((colInfo, localIdx) => {
+            const visualIdx = startVisIdx + localIdx;
             const colCenterX = visualIdx * colWidth;
             const boundaryX = colCenterX + colWidth/2;
+            const annoTextTopY = colTop(visualIdx) - 110;
 
-            if(colInfo.col < globalData.columns[globalData.columns.length - 1].col) {
-                g.append("line").attr("class", "ruler-line").attr("x1", boundaryX).attr("x2", boundaryX).attr("y1", rulerLineTopY).attr("y2", rulerLineBotY);
-                g.append("text").attr("class", "ruler-text").attr("x", boundaryX).attr("y", rulerTextTopY).text(`${colInfo.chrom}:${colInfo.end}`);
+            if(visualIdx < lastVisualIdx) {
+                const top = Math.min(colTop(visualIdx), colTop(visualIdx + 1));
+                const bottom = Math.max(colBottom(visualIdx), colBottom(visualIdx + 1));
+                g.append("line").attr("class", "ruler-line").attr("x1", boundaryX).attr("x2", boundaryX).attr("y1", top - 40).attr("y2", bottom + 40);
+                g.append("text").attr("class", "ruler-text").attr("x", boundaryX).attr("y", top - 60).text(`${colInfo.chrom}:${colInfo.end}`);
             }
             if(visualIdx === 0) {
                 const startX = colCenterX - colWidth/2;
-                g.append("line").attr("class", "ruler-line").attr("x1", startX).attr("x2", startX).attr("y1", rulerLineTopY).attr("y2", rulerLineBotY);
-                g.append("text").attr("class", "ruler-text").attr("x", startX).attr("y", rulerTextTopY).text(`${colInfo.chrom}:${colInfo.start}`);
+                g.append("line").attr("class", "ruler-line").attr("x1", startX).attr("x2", startX).attr("y1", colTop(0) - 40).attr("y2", colBottom(0) + 40);
+                g.append("text").attr("class", "ruler-text").attr("x", startX).attr("y", colTop(0) - 60).text(`${colInfo.chrom}:${colInfo.start}`);
             }
 
             if (colInfo.anno) {
                 const validAnnos = colInfo.anno.split(',').filter(a => !a.toLowerCase().includes('intergenic'));
-                
+
                 validAnnos.forEach(rawGene => {
                     const gene = rawGene.trim();
                     let currentOffset = colGeneOffsets[colCenterX] || 0;
@@ -704,14 +1029,13 @@
                     if (colInfo.strand === "+") strandArrow = " →";
                     if (colInfo.strand === "-") strandArrow = " ←";
 
-                    const hasPanBarLexLink = document.getElementById("graphSelect").value === "Pan76";
                     const annotation = g.append("text")
                      .attr("class", hasPanBarLexLink ? "anno-text linked-anno" : "anno-text")
                      .attr("x", colCenterX).attr("y", yPos)
                      .attr("transform", `rotate(-30, ${colCenterX}, ${yPos})`).text(gene + strandArrow)
                      .on("mouseover", (e) => {
                         const label = hasPanBarLexLink ? "PGSB Gene (Click to view on PanBarLex)" : "Gene annotation";
-                        tooltip.style("display", "block").html(`<div style='color:var(--primary-color); margin-bottom:5px;'><strong>${label}</strong></div>${gene}<br><span style="color:var(--dim-text);">Strand: ${colInfo.strand || '?'}</span>`);
+                        tooltip.style("display", "block").html(`<div style='color:var(--primary-color); margin-bottom:5px;'><strong>${label}</strong></div>${escapeHtml(gene)}<br><span style="color:var(--dim-text);">Strand: ${escapeHtml(colInfo.strand || '?')}</span>`);
                      })
                      .on("mousemove", moveTooltip).on("mouseout", hideTooltip);
                     if (hasPanBarLexLink) annotation.on("click", () => {
@@ -725,9 +1049,9 @@
                                  linkGene = `HORVU.MOREX.PROJ.${parts[2]}`;
                              }
                          }
-                         window.open(`https://panbarlex.ipk-gatersleben.de/#gene/${linkGene}`, '_blank');
+                         window.open(`https://panbarlex.ipk-gatersleben.de/#gene/${encodeURIComponent(linkGene)}`, '_blank');
                      });
-                     
+
                      colGeneOffsets[colCenterX] = currentOffset + geneSpacing;
                 });
             }
@@ -737,31 +1061,34 @@
         const currentChrom = globalData.columns[0].chrom;
         const viewStart = parseInt(viewCols[0].start);
         const viewEnd = parseInt(viewCols[viewCols.length - 1].end);
-        
-        const visiblePanBaRT = globalGeneIndex.filter(g => g.graph === "Pan76" && g.source === "PanBaRT" && g.chrom === currentChrom && g.start >= viewStart && g.start <= viewEnd);
+
+        const panbart = hasPanBarLexLink ? panbartByChrom.get(currentChrom) : null;
+        const visiblePanBaRT = panbart
+            ? panbart.genes.slice(d3.bisectLeft(panbart.starts, viewStart), d3.bisectRight(panbart.starts, viewEnd))
+            : [];
         visiblePanBaRT.forEach(gene => {
             const targetIdx = findColumnForAnnotation(gene);
             if (targetIdx === -1) return;
             const colCenterX = targetIdx * colWidth;
 
             let currentOffset = colGeneOffsets[colCenterX] || 0;
-            let yPos = annoTextTopY - currentOffset;
+            let yPos = colTop(targetIdx) - 110 - currentOffset;
 
             g.append("text").attr("class", "panbart-text").attr("x", colCenterX).attr("y", yPos)
                 .attr("transform", `rotate(-30, ${colCenterX}, ${yPos})`).text(gene.name)
                 .on("mouseover", () => {
-                    tooltip.style("display", "block").html(`<div style="color:var(--secondary-color); margin-bottom:5px;"><strong>PanBaRT gene (Click to view PanBaRT portal)</strong></div><strong>${gene.name}</strong><br>${gene.graphChrom}:${gene.start}-${gene.end}<br>Strand: ${gene.strand || "?"}`);
+                    tooltip.style("display", "block").html(`<div style="color:var(--secondary-color); margin-bottom:5px;"><strong>PanBaRT gene (Click to view PanBaRT portal)</strong></div><strong>${escapeHtml(gene.name)}</strong><br>${escapeHtml(gene.graphChrom)}:${gene.start}-${gene.end}<br>Strand: ${escapeHtml(gene.strand || "?")}`);
                 }).on("mousemove", moveTooltip).on("mouseout", hideTooltip)
-                .on("click", () => { 
-                    window.open(`https://ics.hutton.ac.uk/panbart20/gene.cgi?seq_name=${gene.name}&dataset=PanBart20`, '_blank'); 
+                .on("click", () => {
+                    window.open(`https://ics.hutton.ac.uk/panbart20/gene.cgi?seq_name=${encodeURIComponent(gene.name)}&dataset=PanBart20`, '_blank');
                 });
-                
+
             colGeneOffsets[colCenterX] = currentOffset + geneSpacing;
         });
 
         // Ribbon Transitions
         const transitionGroup = g.selectAll(".trans-group").data(viewTrans).enter().append("g").attr("class", "trans-group");
-        
+
         transitionGroup.append("path").attr("class", "transition-ribbon")
             .attr("d", d => {
                 const src = globalData.nodeMap.get(d.source), tgt = globalData.nodeMap.get(d.target);
@@ -776,12 +1103,12 @@
             .on("mouseover", function(e, d) {
                 d3.select(this).style("fill", "var(--pipe-hover)");
                 const tgtNode = globalData.nodeMap.get(d.target);
-                const safeTgtHash = (tgtNode && tgtNode.hash) ? tgtNode.hash.replace(/</g, "&lt;").replace(/>/g, "&gt;") : 'Split/Merge';
-                
+                const safeTgtHash = (tgtNode && tgtNode.hash) ? escapeHtml(tgtNode.hash) : 'Split/Merge';
+
                 tooltip.style("display", "block").html(`
                     <div style="font-family:monospace; color:var(--primary-color); margin-bottom:8px; word-wrap:break-word;"><strong>Transition to ${safeTgtHash}</strong></div>
                     <strong>Total samples: ${d.samples.length}</strong><br><br>
-                    <span style="color:var(--dim-text);">${d.samples.slice(0, 15).join(', ')}${d.samples.length > 15 ? '...' : ''}</span>
+                    <span style="color:var(--dim-text);">${escapeHtml(d.samples.slice(0, 15).join(', '))}${d.samples.length > 15 ? '...' : ''}</span>
                 `);
             })
             .on("mousemove", moveTooltip)
@@ -794,28 +1121,28 @@
         const rails = g.selectAll(".rail-group").data(viewSegs).enter().append("g").attr("class", "rail-group")
             .style("cursor", "pointer")
             .on("mouseover", function(e, d) {
-                d3.select(this).select(".base-pipe").style("fill", "var(--pipe-hover)"); 
-                
-                const safeHash = d.hash ? d.hash.replace(/</g, "&lt;").replace(/>/g, "&gt;") : 'Split/Merge';
-                
+                d3.select(this).select(".base-pipe").style("fill", "var(--pipe-hover)");
+
+                const safeHash = d.hash ? escapeHtml(d.hash) : 'Split/Merge';
+
                 let tip = `<div style="font-family:monospace; color:var(--primary-color); margin-bottom:8px; word-wrap:break-word;"><strong>${safeHash}</strong></div>`;
                 tip += `<strong>Total samples: ${d.samples.length}</strong><br><br>`;
-                
+
                 if (d.pos_samps.length > 0) {
                     tip += `<span style="color:var(--fwd-color);">Forward strand (+) = ${d.pos_samps.length}</span><br>`;
-                    tip += `<span style="font-size:12px; color:var(--dim-text);">${d.pos_samps.slice(0, 25).join(', ')}${d.pos_samps.length > 25 ? '...' : ''}</span><br><br>`;
+                    tip += `<span style="font-size:12px; color:var(--dim-text);">${escapeHtml(d.pos_samps.slice(0, 25).join(', '))}${d.pos_samps.length > 25 ? '...' : ''}</span><br><br>`;
                 }
-                
+
                 if (d.neg_samps.length > 0) {
                     tip += `<span style="color:var(--rev-color);">Reverse strand (-) = ${d.neg_samps.length}</span><br>`;
-                    tip += `<span style="font-size:12px; color:var(--dim-text);">${d.neg_samps.slice(0, 25).join(', ')}${d.neg_samps.length > 25 ? '...' : ''}</span><br>`;
+                    tip += `<span style="font-size:12px; color:var(--dim-text);">${escapeHtml(d.neg_samps.slice(0, 25).join(', '))}${d.neg_samps.length > 25 ? '...' : ''}</span><br>`;
                 }
-                
+
                 tooltip.style("display", "block").html(tip);
             })
             .on("mousemove", moveTooltip)
             .on("mouseout", function() {
-                d3.select(this).select(".base-pipe").style("fill", "var(--pipe-fill)"); 
+                d3.select(this).select(".base-pipe").style("fill", "var(--pipe-fill)");
                 hideTooltip();
             });
 
@@ -827,16 +1154,15 @@
         // Inner Wires
         rails.each(function(d) {
             const group = d3.select(this);
-            const insetX1 = d.x1; 
+            const insetX1 = d.x1;
             const insetX2 = d.x2;
 
             if (d.is_mixed) {
-                const offset = 4;
                 group.append("line").attr("class", "inner-wire")
-                     .attr("x1", insetX1).attr("x2", insetX2).attr("y1", d.y - offset).attr("y2", d.y - offset)
+                     .attr("x1", insetX1).attr("x2", insetX2).attr("y1", d.y - strandOffset).attr("y2", d.y - strandOffset)
                      .style("stroke-width", d.inner_t).style("stroke", "#888").style("stroke-linecap", "round").style("pointer-events", "none");
                 group.append("line").attr("class", "inner-wire")
-                     .attr("x1", insetX1).attr("x2", insetX2).attr("y1", d.y + offset).attr("y2", d.y + offset)
+                     .attr("x1", insetX1).attr("x2", insetX2).attr("y1", d.y + strandOffset).attr("y2", d.y + strandOffset)
                      .style("stroke-width", d.inner_t).style("stroke", "#888").style("stroke-dasharray", "4,4").style("stroke-linecap", "round").style("pointer-events", "none");
             } else {
                 const isRev = d.neg_samps.length > 0;
@@ -853,30 +1179,27 @@
         updateHighlights();
     }
 
+    // Y of a sample's wire inside a pipe (mixed-strand pipes have separate +/- wires)
+    function laneY(node, sample) {
+        if (!node.is_mixed) return node.y;
+        const sampleStrand = node.strands ? node.strands[sample] : "+";
+        return sampleStrand === "-" ? node.y + strandOffset : node.y - strandOffset;
+    }
+
     function updateHighlights() {
         if (!window.activeSegs) return;
-        const selected = Array.from(document.getElementById('samplePicker').selectedOptions).map(o => o.value);
+        const selected = selectedSamples;
         const hlLayer = d3.select("#highlights-layer");
         hlLayer.selectAll("*").remove();
 
         selected.forEach((sample, idx) => {
-            const stackOffset = (idx - (selected.length - 1) / 2) * 3.5; 
+            const stackOffset = (idx - (selected.length - 1) / 2) * 3.5;
             const color = colorScale(sample);
 
             hlLayer.selectAll(`.hl-r-${idx}`).data(window.activeSegs.filter(s => s.samples.includes(sample))).enter().append("line")
-                   .attr("x1", d => d.x1).attr("x2", d => d.x2) 
-                   .attr("y1", d => {
-                       if (!d.is_mixed) return d.y + stackOffset;
-                       const sampleStrand = d.strands ? d.strands[sample] : "+";
-                       const offset = 4;
-                       return sampleStrand === "-" ? (d.y + offset + stackOffset) : (d.y - offset + stackOffset);
-                   })
-                   .attr("y2", d => {
-                       if (!d.is_mixed) return d.y + stackOffset;
-                       const sampleStrand = d.strands ? d.strands[sample] : "+";
-                       const offset = 4;
-                       return sampleStrand === "-" ? (d.y + offset + stackOffset) : (d.y - offset + stackOffset);
-                   })
+                   .attr("x1", d => d.x1).attr("x2", d => d.x2)
+                   .attr("y1", d => laneY(d, sample) + stackOffset)
+                   .attr("y2", d => laneY(d, sample) + stackOffset)
                    .style("stroke", color).style("stroke-width", 2.5).style("pointer-events", "none")
                    .style("stroke-dasharray", d => (d.strands && d.strands[sample] === "-") ? "4,4" : "none");
 
@@ -884,9 +1207,11 @@
                    .attr("d", d => {
                        const src = globalData.nodeMap.get(d.source), tgt = globalData.nodeMap.get(d.target);
                        if(!src || !tgt) return "";
-                       return lineGen({source: {x: src.x2, y: src.y}, target: {x: tgt.x1, y: tgt.y}});
+                       return lineGen({
+                           source: { x: src.x2, y: laneY(src, sample) + stackOffset },
+                           target: { x: tgt.x1, y: laneY(tgt, sample) + stackOffset }
+                       });
                    })
-                   .attr("transform", `translate(0, ${stackOffset})`)
                    .style("stroke", color).style("stroke-width", 2.5).style("fill", "none").style("pointer-events", "none");
         });
     }
