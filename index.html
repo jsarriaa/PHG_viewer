@@ -83,6 +83,19 @@
     </div>
 </div>
 <div id="tooltip"></div>
+<div id="seqModal" class="modal" hidden>
+    <div class="modal-box side-panel" role="dialog" aria-modal="true" aria-labelledby="seqTitle">
+        <span class="close" data-close="seqModal">✕</span>
+        <h3 id="seqTitle">FASTA</h3>
+        <div id="seqInfo" class="note"></div>
+        <div id="seqBody"></div>
+        <div class="row-actions">
+            <button class="copy-btn" id="seqCopy" disabled>Copy</button>
+            <button class="copy-btn" id="seqDownload" disabled>Download FASTA</button>
+        </div>
+    </div>
+</div>
+
 <div id="version-tag">v3.0</div>
 
 <script type="module" src="js/main.js"></script>

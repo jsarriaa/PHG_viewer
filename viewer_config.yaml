@@ -13,6 +13,10 @@ settings:
   # merge (one segment per block) or keep (as PHG stores them)
   placeholders: drop
 
+# Sequence service for the FASTA buttons of the block panel (see docs/barleygraph_integration_ideas.md).
+# Empty until barleygraph provides it: the FASTA window then shows a work-in-progress notice.
+sequence_service:
+
 # Gene annotation sources. Each graph lists the ones it uses.
 # format:
 #   tsv      columns: name, chrom, start, end, strand (1-based, inclusive); extra columns ignored;

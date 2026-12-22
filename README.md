@@ -26,7 +26,7 @@ The **About** button in the viewer shows how each graph was built (aligner, rang
   (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
   The hits are marked on the graph and kept in the URL.
 - Every view has its own URL, so the address bar can be shared. The URL parameters are described in
-  [docs/URL_SPEC.md](docs/URL_SPEC.md) (for links from barleymap or align2graph).
+  [docs/barleygraph_integration_ideas.md](docs/barleygraph_integration_ideas.md) (for links from barleygraph or align2graph).
 
 What the drawing means:
 
@@ -45,7 +45,7 @@ Makefile               build, tests and checks in one command
 index.html, css/, js/  the viewer (plain ES modules, no build step)
 data/                  generated: manifest.json and per graph/chromosome tiles (do not edit)
 sources/               gene tables used by the config (MorexV3 PGSB, PanBaRT20)
-docs/URL_SPEC.md       URL parameters, for linking to the viewer
+docs/barleygraph_integration_ideas.md   integration with barleygraph and the viewer URL parameters
 tests/                 unit tests of the build and layout check against the previous viewer
 ```
 

@@ -1,4 +1,5 @@
 // Entry point: menus from data/manifest.json, URL state, genome picker, gene search, navigation and panels.
+import { openFasta } from './sequence.js';
 import { state, loadManifest, graphById, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
          sampleName } from './data.js';
 import { view, initView, clearView, render, updateHighlights, drawHits, goToColumns, visibleColumnRange,
@@ -406,8 +407,10 @@ view.onBlockClick = async seg => {
     const hasCoords = !!det.coords;
     const locOf = j => { const x = hasCoords ? det.coords[j] : null; return x ? `${x.chr}:${x.start}-${x.end}` : ''; };
     const strandOf = j => (seg.strands ? seg.strands[j] : '+');
+    const record = j => { const x = det.coords[j]; return x && { genome: sampleName(seg.samples[j]), chr: x.chr, start: x.start, end: x.end, strand: strandOf(j) }; };
+    const blockName = `${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}`;
     const rows = seg.samples.map((i, j) =>
-        `<tr><td>${escapeHtml(sampleName(i))}</td><td>${strandOf(j)}</td>${hasCoords ? `<td>${escapeHtml(locOf(j))}</td>` : ''}</tr>`).join('');
+        `<tr><td>${escapeHtml(sampleName(i))}</td><td>${strandOf(j)}</td>${hasCoords ? `<td>${escapeHtml(locOf(j))}</td><td>${det.coords[j] ? `<button class="copy-btn fasta-btn" data-fasta="${j}" title="Sequence of ${escapeHtml(sampleName(i))} in this block">FASTA</button>` : ''}</td>` : ''}</tr>`).join('');
     const tsv = [hasCoords ? 'genome\tstrand\tlocation' : 'genome\tstrand',
         ...seg.samples.map((i, j) => [sampleName(i), strandOf(j), ...(hasCoords ? [locOf(j)] : [])].join('\t'))].join('\n');
     panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span>
@@ -415,8 +418,17 @@ view.onBlockClick = async seg => {
         <div class="note">hapID <code>${escapeHtml(det.hash || '?')}</code></div>
         <div class="note">${seg.samples.length} genomes</div>
         <div class="row-actions"><button class="copy-btn" id="copyBlock">Copy table (TSV)</button>
-        <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button></div>
-        <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th>' : ''}</tr>${rows}</table>`;
+        <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button>
+        ${hasCoords ? '<button class="copy-btn theme-btn" id="fastaBlock" title="Sequences of all genomes in this block">FASTA</button>' : ''}</div>
+        <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th><th></th>' : ''}</tr>${rows}</table>`;
+    if (hasCoords) {
+        const open = (recs, title) => openFasta(recs.filter(Boolean), { title, block: blockName, hash: det.hash });
+        $('fastaBlock').addEventListener('click', () => open(seg.samples.map((_, j) => record(j)), `FASTA · ${seg.samples.length} genomes · block ${blockName}`));
+        panel.querySelectorAll('[data-fasta]').forEach(btn => btn.addEventListener('click', () => {
+            const r = record(+btn.dataset.fasta);
+            open([r], `FASTA · ${r.genome} · block ${blockName}`);
+        }));
+    }
     $('copyBlock').addEventListener('click', () => navigator.clipboard.writeText(tsv).then(() => { $('copyBlock').innerText = 'Copied'; }));
     $('highlightBlock').addEventListener('click', () => {
         seg.samples.map(sampleName).forEach(s => { if (!view.selected.includes(s)) view.selected.push(s); });

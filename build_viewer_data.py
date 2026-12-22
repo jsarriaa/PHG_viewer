@@ -504,6 +504,7 @@ def refresh_manifest(manifest_path, conf, annotations):
     with open(manifest_path) as f:
         manifest = json.load(f)
     manifest["annotations"] = annotations_for_manifest(annotations)
+    manifest["sequence_service"] = conf.get("sequence_service") or None
     by_id = {g["id"]: g for g in conf["graphs"]}
     for g in manifest["graphs"]:
         c = by_id.get(g["id"])
@@ -646,6 +647,7 @@ def main():
             "builder_commit": commit,
             "settings": {"tile_size": settings.get("tile_size", 1000)},
             "annotations": ann_out,
+            "sequence_service": conf.get("sequence_service") or None,
             "graphs": graphs_out,
         }
         os.makedirs(out_dir, exist_ok=True)
