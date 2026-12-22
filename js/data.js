@@ -41,8 +41,16 @@ export async function loadManifest() {
     return state.manifest;
 }
 
+// a graph by its viewer id or by its barleygraph code (the name barleygraph prints after "Graph:")
 export function graphById(id) {
-    return state.manifest.graphs.find(g => g.id === id || (g.aliases || []).includes(id)) || null;
+    return state.manifest.graphs.find(g => g.id === id || g.barleygraph === id) || null;
+}
+
+// a chromosome of the graph by name, also as barleygraph writes it (chr4H_LR890099.1 -> chr4H)
+export function chromByName(graph, name) {
+    if (!graph || !name) return null;
+    const find = n => graph.chromosomes.find(c => c.name === n) || graph.chromosomes.find(c => c.name.toLowerCase() === n.toLowerCase());
+    return find(name) || find(name.split('_')[0]) || null;
 }
 
 export function sampleName(i) { return state.graph.samples[i]; }

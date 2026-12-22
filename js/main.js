@@ -1,6 +1,6 @@
 // Entry point: menus from data/manifest.json, URL state, genome picker, gene search, navigation and panels.
 import { openFasta } from './sequence.js';
-import { state, loadManifest, graphById, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
+import { state, loadManifest, graphById, chromByName, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
          sampleName } from './data.js';
 import { view, initView, clearView, render, updateHighlights, drawHits, goToColumns, visibleColumnRange,
          colorScale, escapeHtml, colWidth } from './render.js';
@@ -52,7 +52,7 @@ function currentRegion() {
 
 function updateURL({ gene = null, start = null, end = null, replace = false } = {}) {
     const url = new URL(window.location);
-    ['region', 'graph', 'gene', 'chrom', 'start', 'end', 'highlight', 'hits'].forEach(k => url.searchParams.delete(k));
+    ['region', 'graph', 'gene', 'chrom', 'chr', 'start', 'end', 'marker', 'highlight', 'hits'].forEach(k => url.searchParams.delete(k));
     if (state.graph) url.searchParams.set('graph', state.graph.id);
     if (state.graph && state.chrom && start) {
         url.searchParams.delete('graph');
@@ -70,31 +70,42 @@ function updateURL({ gene = null, start = null, end = null, replace = false } = 
 // Shows the view described by the URL; used on first load and on browser back/forward
 async function applyUrlState() {
     const p = new URLSearchParams(window.location.search);
-    const ids = state.manifest.graphs.flatMap(g => [g.id, ...(g.aliases || [])]).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const ids = state.manifest.graphs.flatMap(g => [g.id, g.barleygraph].filter(Boolean)).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     const m = (p.get('region') || '').match(new RegExp(`^(${ids})/([^/]+)/([\\d,]+)(?:-([\\d,]+))?$`));
     const gene = p.get('gene');
     let graphId = m ? m[1] : p.get('graph');
-    const hitsText = p.get('hits');
-    if (!graphId && (gene || p.get('chrom') || hitsText)) graphId = state.manifest.graphs[0].id;
-    if (!graphId || !graphById(graphId)) return;
-    graphId = graphById(graphId).id;      // aliases (older graph ids) open the current graph
+    const chrParam = p.get('chr') || p.get('chrom');          // chr: as barleygraph writes it (chr4H_LR890099.1)
+    const marker = (p.get('marker') || '').trim();
+    let hitsText = p.get('hits');
+    if (!graphId && (gene || chrParam || hitsText)) graphId = state.manifest.graphs[0].id;
+    if (!graphId) return;
+    if (!graphById(graphId)) { setStatus(`Graph ${graphId} is not in this viewer yet: choose another graph.`, "#c62828"); return; }
+    graphId = graphById(graphId).id;      // barleygraph codes open the matching graph
 
     if (!state.graph || state.graph.id !== graphId) await selectGraph(graphId, { fromUrl: true });
     view.selected = (p.get('highlight') || '').split(',').map(s => s.trim()).filter(s => state.graph.samples.includes(s));
     renderGenomeList(); updateLegend();
 
-    if (hitsText) {
-        $('alignInput').value = hitsText.split(';').join('\n');
-        await showAlignments(hitsText, { fromUrl: true, moveTo: !m });
-    }
-    const chromName = m ? m[2] : p.get('chrom');
+    const chromName = m ? m[2] : chrParam;
     const start = m ? parseInt(m[3].replace(/,/g, ''), 10) : parseInt(p.get('start'), 10);
     const end = m && m[4] ? parseInt(m[4].replace(/,/g, ''), 10) : (p.get('end') ? parseInt(p.get('end'), 10) : null);
+    if (marker) {
+        // barleygraph link: the marker's position plus its other alignments, all labelled with the marker
+        const items = (hitsText || '').split(';').map(s => s.trim()).filter(s => s && !s.includes('|'));
+        if (chromName && start) items.unshift(`${chromName}:${start}-${end || start}`);
+        hitsText = items.map(s => `${marker}|${s}`).join(';') || null;
+    }
+    if (hitsText) {
+        $('alignInput').value = hitsText.split(';').join('\n');
+        await showAlignments(hitsText, { fromUrl: true, moveTo: !(chromName && start) });
+    }
     if (chromName && start) {
         $('jumpStart').value = start; $('jumpEnd').value = end || "";
         if (gene) $('geneSearch').value = gene;
-        await selectChromosome(chromName, { fromUrl: true });
-        await jumpToPosition(start, end, gene, { fromUrl: true });
+        const chrom = chromByName(state.graph, chromName);
+        if (!chrom) { showError(`${chromName} is not a chromosome of ${state.graph.id}`); return; }
+        await selectChromosome(chrom.name, { fromUrl: true });
+        await jumpToPosition(start, end, gene || marker || null, { fromUrl: true });
     } else if (gene) {
         $('geneSearch').value = gene;
         await findGene(gene, { fromUrl: true });
@@ -394,7 +405,7 @@ $('aboutButton').addEventListener('click', () => {
     panel.innerHTML = `<span class="close" data-close="aboutPanel">✕</span><h3>${escapeHtml(g.label)}</h3>
         <dl><dt>species</dt><dd><i>${escapeHtml(g.species)}</i></dd><dt>reference genome</dt><dd>${escapeHtml(g.reference)}</dd>
         <dt>genomes</dt><dd>${g.samples.length}</dd><dt>chromosomes</dt><dd>${g.chromosomes.map(c => c.name).join(', ')}</dd>
-        ${paper}${sourcesOut}${prov}
+        ${g.barleygraph ? `<dt>barleygraph graph</dt><dd><code>${escapeHtml(g.barleygraph)}</code></dd>` : ''}${paper}${sourcesOut}${prov}
         <dt>data built</dt><dd>${escapeHtml(g.built)} (viewer data ${escapeHtml(m.build_id)}, builder ${escapeHtml(m.builder_commit)})</dd></dl>
         <h3 style="margin-top:10px;">Gene annotation</h3><ul style="margin:0; padding-left:18px;">${sources}</ul>`;
     showOnly('aboutPanel');

@@ -511,7 +511,8 @@ def refresh_manifest(manifest_path, conf, annotations):
         c = by_id.get(g["id"])
         if c:
             g["label"] = c.get("label", g["id"])
-            g["aliases"] = c.get("aliases", [])
+            g["barleygraph"] = c.get("barleygraph")
+            g.pop("aliases", None)   # replaced by the barleygraph code
             g["species"] = c.get("species", "")
             g["provenance"] = {k: str(v) for k, v in c.get("provenance", {}).items()}
             g["reference_paper"] = c.get("reference_paper")
@@ -627,7 +628,7 @@ def main():
 
         tot = {k: sum(c["stats"][k] for c in chroms_out) for k in ("placements", "placeholder_placements")}
         graphs_out.append({
-            "id": gid, "aliases": graph.get("aliases", []),
+            "id": gid, "barleygraph": graph.get("barleygraph"),
             "label": graph.get("label", gid), "species": graph.get("species", ""),
             "reference": reference, "samples": samples,
             "chromosomes": [{k: v for k, v in c.items()} for c in chroms_out],

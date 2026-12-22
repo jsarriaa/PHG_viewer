@@ -58,7 +58,7 @@ annotations:
     label: PanBaRT20 transcripts
     format: tsv
     path: sources/panbart_graph.tsv
-    origin: PanBaRT20 transcripts in MorexV3 coordinates (sources/panbart_anno.tsv, first five columns)
+    origin: PanBaRT20 transcripts in MorexV3 coordinates
     color: secondary
     links:
       # the portal has gene pages only (PanBaRT20_chr1HG00001), not transcripts (.1)
@@ -76,7 +76,7 @@ annotations:
 
 graphs:
   - id: Pan76_mmap_pro
-    aliases: [Pan76]        # older links (?region=Pan76/...) open this graph
+    barleygraph: Pan76_mmap_pro   # graph code in barleygraph ("Graph: ..." in its results)
     label: Pan76 (Barley, mmap_proali)
     species: Hordeum vulgare
     reference: MorexV3
@@ -90,10 +90,8 @@ graphs:
       text: bioRxiv preprint (2026)
       url: https://doi.org/10.64898/2026.08.06.741139
     data_sources:
-      - label: Assemblies (FASTA, ENA accessions in the supplementary tables of the article)
+      - label: Assemblies (FASTA) and MorexV3 GFF, in the supplementary tables of the article
         url: https://doi.org/10.64898/2026.08.06.741139
-      - label: MorexV3 GFF (IPK)
-        url: https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD
     provenance:
       pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
       aligner: AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)
@@ -104,6 +102,7 @@ graphs:
   # Pan20: same reference ranges as Pan76 (identical ref_ranges.bed), so all Pan graphs share block
   # coordinates and genes, and switching between them keeps the region.
   - id: Pan20_mmap_pro
+    barleygraph: Pan20_mmap_pro
     label: Pan20 (Barley, mmap_proali)
     species: Hordeum vulgare
     reference: MorexV3
@@ -126,7 +125,7 @@ graphs:
       built: 2026-02-13
 
   - id: Pan20_gmap_geno
-    aliases: [Pan20]        # the default Pan20 database of align2graph (Pan20_esplandian.yaml)
+    barleygraph: Pan20_gmap_geno
     label: Pan20 (Barley, gmap_genoali)
     species: Hordeum vulgare
     reference: MorexV3
@@ -151,6 +150,7 @@ graphs:
   # Pan76 gmap_geno: same reference ranges as Pan76_mmap_pro.
   # Uncomment once the 75 genoAli alignments, load-vcf, hvcf beds and hapIDranges are done.
   # - id: Pan76_gmap_geno
+  #   barleygraph: Pan76_gmap_geno
   #   label: Pan76 (Barley, gmap_genoali)
   #   species: Hordeum vulgare
   #   reference: MorexV3
@@ -164,10 +164,8 @@ graphs:
   #     text: bioRxiv preprint (2026)
   #     url: https://doi.org/10.64898/2026.08.06.741139
   #   data_sources:
-  #     - label: Assemblies (FASTA, ENA accessions in the supplementary tables of the article)
+  #     - label: Assemblies (FASTA) and MorexV3 GFF, in the supplementary tables of the article
   #       url: https://doi.org/10.64898/2026.08.06.741139
-  #     - label: MorexV3 GFF (IPK)
-  #       url: https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD
   #   provenance:
   #     pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
   #     aligner: AnchorWave genoAli -IV with GMAP CDS anchors (-ar reference SAM)

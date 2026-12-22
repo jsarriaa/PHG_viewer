@@ -19,7 +19,8 @@ export function parseAlignments(text) {
         line = line.trim();
         if (!line || line.startsWith('#')) return [];
         if (line.includes('\t') || line.split(/\s+/).length >= 10) return [line];   // TSV row
-        return line.split(';').map(s => s.trim()).filter(Boolean);
+        // barleygraph "other alignments" may carry its FASTA file path: not a location, skipped
+        return line.split(';').map(s => s.trim()).filter(s => s && s !== '-' && !/\/|^https?:/.test(s.replace(/^[^|]*\|/, '')));
     });
     for (const item of items) {
         const cols = item.split(/\s+/);

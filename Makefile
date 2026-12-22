@@ -3,6 +3,9 @@
 #   make build GRAPH=Wheat30  rebuild one graph (keeps the others in the manifest)
 #   make manifest             refresh annotation sources, links and provenance only
 #   make links N=50           check gene links on 50 genes per source
+#   make barleygraph          graph codes of the barleygraph form vs the `barleygraph:` codes of the config
+#   make barleygraph-url G=Pan20_mmap_pro C=chr4H_LR890099.1 S=604188191 E=604202141 [O="other;alignments"] [M=VRN2]
+#                             viewer link for one barleygraph result row
 #   make serve                local viewer on http://127.0.0.1:8000
 #   make publish              tests, old data removed from the git history, push to GitHub (publish-dry: report only)
 CONFIG ?= viewer_config.yaml
@@ -10,8 +13,9 @@ PYTHON ?= python3
 GRAPH ?=
 N ?= 20
 PORT ?= 8000
+BARLEYGRAPH ?= https://barleymap.eead.csic.es/barleymap/graph/
 
-.PHONY: all test build manifest links parity serve publish publish-dry
+.PHONY: all test build manifest links barleygraph barleygraph-url parity serve publish publish-dry
 
 all: test build links
 
@@ -26,6 +30,12 @@ manifest:
 
 links:
 	$(PYTHON) check_links.py --config $(CONFIG) --n $(N)
+
+barleygraph:
+	$(PYTHON) barleygraph_link.py check --config $(CONFIG) --url $(BARLEYGRAPH)
+
+barleygraph-url:
+	@$(PYTHON) barleygraph_link.py url "$(G)" "$(C)" "$(S)" "$(E)" --other "$(O)" --marker "$(M)"
 
 # layout of the precomputed tiles against the previous viewer's JavaScript (needs node and an old-format JSON)
 OLD ?= /agave/compbio/jsarria/viewer_sources/Pan76_legacy/Pan76_tube_map_chrUn.json.gz

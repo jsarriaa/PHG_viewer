@@ -15,15 +15,15 @@ share each haplotype, genes, and alignment hits from align2graph / barleymap.
 | Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes | Unpublished |
 
 The barley graphs share the same reference ranges (MorexV3 high-confidence genes on chr1H-7H, 64,286 ranges),
-so switching between them in the viewer keeps the region. `Pan76` and `Pan20` in links open `Pan76_mmap_pro`
-and `Pan20_gmap_geno`.
+so switching between them in the viewer keeps the region. Graph ids are the graph names of barleygraph
+(`Pan20_mmap_pro`, `Pan20_gmap_geno`, ...), so a barleygraph result opens the same graph in the viewer.
 
 ### Data sources
 
 | Graph | Assemblies (FASTA) | Reference annotation (GFF) |
 |-------|--------------------|----------------------------|
-| Pan20 | [barleygraph `PHG_Pan20_database.config`](https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config) | MorexV3 GFF ([IPK](https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD)), listed in the same config |
-| Pan76 | ENA accessions in the supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) | MorexV3 GFF ([IPK](https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD)), as Pan20 |
+| Pan20 | [barleygraph `PHG_Pan20_database.config`](https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config) | MorexV3 GFF, in the same [config](https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config) |
+| Pan76 | supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) | MorexV3 GFF, supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) |
 | Wheat30 | Unpublished | IW143 projected annotation (unpublished) |
 
 The **About** button in the viewer shows the publication, the data sources and how each graph was built
@@ -40,6 +40,8 @@ The **About** button in the viewer shows the publication, the data sources and h
 - **Load alignment**: paste align2graph output rows, barleymap-style genome coordinates
   (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
   The hits are marked on the graph and kept in the URL.
+- **From barleygraph**: a barleygraph result row (graph name, `chr`, `start`, `end`, other alignments) opens
+  the viewer as it is, e.g. `?graph=Pan20_mmap_pro&chr=chr4H_LR890099.1&start=604188191&end=604202141&marker=VRN2&hits=...`.
 - Every view has its own URL, so the address bar can be shared. The URL parameters are described in
   [docs/barleygraph_integration_ideas.md](docs/barleygraph_integration_ideas.md) (for links from barleygraph or align2graph).
 
@@ -56,6 +58,7 @@ What the drawing means:
 viewer_config.yaml     what to build: graphs, sources, gene annotations, gene links, provenance (edit this)
 build_viewer_data.py   builds data/ from the config
 check_links.py         checks the gene links on a sample of genes
+barleygraph_link.py    barleygraph graph names vs the config, and the viewer link of a barleygraph result row
 Makefile               build, tests and checks in one command
 index.html, css/, js/  the viewer (plain ES modules, no build step)
 data/                  generated: manifest.json and per graph/chromosome tiles (do not edit)
@@ -83,6 +86,7 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
 
    ```yaml
    - id: Pan76_mmap_pro
+     barleygraph: Pan76_mmap_pro                        # graph name in barleygraph ("Graph: ..."), for its links
      label: Pan76 (Barley, mmap_proali)
      species: Hordeum vulgare
      reference: MorexV3
@@ -113,6 +117,7 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
    ```bash
    make build GRAPH=Pan76_mmap_pro   # only this graph; the others keep their data
    make links                 # gene links work?
+   make barleygraph           # every barleygraph graph has its viewer graph?
    make test
    ```
 
@@ -140,7 +145,7 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
 | Source | File | Origin |
 |--------|------|--------|
 | MorexV3 genes (PGSB HC+LC) | `sources/pgsb_genes.tsv` | barleymap datasets `pgsb_HC.morexv3` + `pgsb_LC.morexv3` |
-| PanBaRT20 transcripts | `sources/panbart_graph.tsv` | PanBaRT20 transcripts in MorexV3 coordinates (first five columns of `sources/panbart_anno.tsv`) |
+| PanBaRT20 transcripts | `sources/panbart_graph.tsv` | PanBaRT20 transcripts in MorexV3 coordinates |
 | IW143 genes | IW143 GFF of the Wheat30 build | projected PGSB annotation |
 
 Gene links: HC MorexV3 genes open in PanBarLex (the r3 ID is lifted over to the PanBarLex `HORVU.MOREX.PROJ`

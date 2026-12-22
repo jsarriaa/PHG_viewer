@@ -1,5 +1,5 @@
 {
- "build_id": "20261222133736",
+ "build_id": "20261222135151",
  "built": "2026-12-22 13:27",
  "builder_commit": "d9aa9d0",
  "settings": {
@@ -34,7 +34,7 @@
   "panbart20": {
    "label": "PanBaRT20 transcripts",
    "color": "secondary",
-   "origin": "PanBaRT20 transcripts in MorexV3 coordinates (sources/panbart_anno.tsv, first five columns)",
+   "origin": "PanBaRT20 transcripts in MorexV3 coordinates",
    "links": [
     {
      "label": "PanBaRT20 portal",
@@ -59,9 +59,6 @@
  "graphs": [
   {
    "id": "Pan76_mmap_pro",
-   "aliases": [
-    "Pan76"
-   ],
    "label": "Pan76 (Barley, mmap_proali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -302,18 +299,14 @@
    },
    "data_sources": [
     {
-     "label": "Assemblies (FASTA, ENA accessions in the supplementary tables of the article)",
+     "label": "Assemblies (FASTA) and MorexV3 GFF, in the supplementary tables of the article",
      "url": "https://doi.org/10.64898/2026.08.06.741139"
-    },
-    {
-     "label": "MorexV3 GFF (IPK)",
-     "url": "https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD"
     }
-   ]
+   ],
+   "barleygraph": "Pan76_mmap_pro"
   },
   {
    "id": "Pan20_mmap_pro",
-   "aliases": [],
    "label": "Pan20 (Barley, mmap_proali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -500,13 +493,11 @@
      "label": "Assemblies (FASTA) and MorexV3 GFF, as listed in the barleygraph database config",
      "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
     }
-   ]
+   ],
+   "barleygraph": "Pan20_mmap_pro"
   },
   {
    "id": "Pan20_gmap_geno",
-   "aliases": [
-    "Pan20"
-   ],
    "label": "Pan20 (Barley, gmap_genoali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -693,7 +684,8 @@
      "label": "Assemblies (FASTA) and MorexV3 GFF, as listed in the barleygraph database config",
      "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
     }
-   ]
+   ],
+   "barleygraph": "Pan20_gmap_geno"
   },
   {
    "id": "Wheat30",
@@ -1017,11 +1009,11 @@
     "placeholder_pct": 7.46
    },
    "built": "2026-12-22 11:35",
-   "aliases": [],
    "reference_paper": {
     "text": "Unpublished"
    },
-   "data_sources": []
+   "data_sources": [],
+   "barleygraph": null
   }
  ]
 }
