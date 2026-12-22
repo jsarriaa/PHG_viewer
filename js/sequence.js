@@ -14,7 +14,7 @@ const fmt = n => n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const PREVIEW_CACHE = 20;         // previews kept, i.e. at most ~200 kB with preview_max_kb = 10
-const TIMEOUT_MS = 60000;
+const TIMEOUT_MS = 10000;
 const cache = new Map();          // url -> FASTA text, oldest first
 let pending = null;               // AbortController of the request in flight
 let openId = 0;                   // which FASTA window is showing

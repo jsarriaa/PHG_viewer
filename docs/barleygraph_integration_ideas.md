@@ -96,7 +96,7 @@ the viewer uses it. The viewer side is ready (tested against a mock service):
 
 - the preview is fetched only when the window is opened and the sequence is within `preview_max_kb`; a
   spinner ("Loading the sequence from barleygraph…") shows meanwhile, and Copy is enabled when it arrives;
-- closing the window, or opening another one, cancels the request; no answer in 60 s shows an error;
+- closing the window, or opening another one, cancels the request; no answer in 10 s shows an error;
 - nothing is fetched while browsing, and only the last 20 previews are kept (about 200 kB at most), so
   browser memory stays small however long one browses;
 - Download links to the service with `download=1` for any size (up to the service's cap).
