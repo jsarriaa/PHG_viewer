@@ -176,3 +176,6 @@ button:hover { background: #2980b9; }
 .wip { border-left: 3px solid #f39c12; background: rgba(243,156,18,0.12); padding: 8px 10px; margin: 8px 0; border-radius: 4px; }
 .warn { border-left: 3px solid #e74c3c; background: rgba(231,76,60,0.12); padding: 8px 10px; margin: 8px 0; border-radius: 4px; }
 .fasta-btn { height: 18px; padding: 0 5px; font-size: 10px; }
+.seq-loading { display: flex; align-items: center; gap: 10px; padding: 14px 4px; color: var(--text-muted, #666); }
+.spinner { width: 20px; height: 20px; border: 3px solid rgba(127,127,127,0.25); border-top-color: var(--primary-color, #2980b9); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }

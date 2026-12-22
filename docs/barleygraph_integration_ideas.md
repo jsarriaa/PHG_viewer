@@ -6,7 +6,7 @@ Two ways to connect barleygraph (https://barleymap.eead.csic.es/barleymap/graph/
 | Idea | barleygraph side | Viewer side | Status |
 |------|------------------|-------------|--------|
 | 1. "Graph viewer" link per marker | a GRAPH_VIEWER link next to FASTA, built from the result row as printed | ready (barleygraph graph names, `chr`, other alignments accepted as they are) | to propose |
-| 2. Block sequences (FASTA) | a small read-only sequence service on the AGC archives | FASTA buttons in the block panel | viewer placeholder, work in progress |
+| 2. Block sequences (FASTA) | a small read-only sequence service on the AGC archives | FASTA window ready (spinner, preview, download); waits for the service | work in progress |
 
 ## 1. "Graph viewer" link per marker
 
@@ -78,7 +78,9 @@ Proposed service:
 GET /barleymap/graph/sequence?graph=Pan76_mmap_pro&region=chr2H@Igri:457540995-457541997&region=chr2H@Barke:...
 ```
 
-- returns FASTA as plain text, one record per `region`;
+- returns FASTA as plain text, one record per `region`; with `&download=1` it adds
+  `Content-Disposition: attachment; filename="<graph>_<region>.fasta"`, so the Download button is a plain
+  link and the browser saves the file without the page holding it;
 - sends `Access-Control-Allow-Origin: *`, so the viewer page can call it;
 - caps the total length per request (e.g. 10 Mb) and the number of regions (e.g. 100);
 - runs `agc getctg -p <graph>.agc chr2H@Igri:457540994-457541996`: viewer coordinates (from the PHG
@@ -89,7 +91,15 @@ Measured on the 11 GB Pan76 archive: `agc getctg -p` returns a 1 kb block in 0.3
 Igri chr2H:457540995-457541997, hapID `18aa901bc7c0298d255da989336bd5f4`), so the viewer can check every
 sequence it receives.
 
-When the service exists, its URL goes in `viewer_config.yaml` (`sequence_service`) and the viewer uses it.
+When the service exists, its URL goes in `viewer_config.yaml` (`sequence_service`, then `make manifest`) and
+the viewer uses it. The viewer side is ready (tested against a mock service):
+
+- the preview is fetched only when the window is opened and the sequence is within `preview_max_kb`; a
+  spinner ("Loading the sequence from barleygraph…") shows meanwhile, and Copy is enabled when it arrives;
+- closing the window, or opening another one, cancels the request; no answer in 60 s shows an error;
+- nothing is fetched while browsing, and only the last 20 previews are kept (about 200 kB at most), so
+  browser memory stays small however long one browses;
+- Download links to the service with `download=1` for any size (up to the service's cap).
 
 ## Viewer URL reference
 
