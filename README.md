@@ -1,38 +1,126 @@
 # barleygraph_phg_viwer
 
-Static browser viewer for exploring pangenome graphs and their chromosomes.
+Static browser viewer for PHGv2 pangenome graphs: haplotype blocks along the reference, the genomes that
+share each haplotype, genes, and alignment hits from align2graph / barleymap.
 
-## Available graphs and data layout
+> Website: https://jsarriaa.github.io/barleygraph_phg_viwer/
 
-Choose a graph in the viewer before selecting a chromosome:
+## Graphs
 
-- **Pan76 (Barley)** — chromosomes `chr1H`–`chr7H` and `chrUn`
-- **Wheat30 (Bread wheat)** — chromosomes `chr1A`–`chr7A` and `chr1B`–`chr7B`
+| Graph | Genomes | Reference | Chromosomes | Gene sources | Per-genome coordinates |
+|-------|---------|-----------|-------------|--------------|------------------------|
+| Pan76_mmap_pro (Barley, AnchorWave proali) | 76 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 | yes |
+| Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes | yes |
 
-Chromosome JSON files are organized by graph under `chromosomes/`:
+The **About** button in the viewer shows how each graph was built (aligner, ranges, PHG version, date).
+
+## Using the viewer
+
+- Choose a graph and a chromosome; drag to pan, scroll to zoom.
+- **Find Gene**: exact name, prefix or part of a name; several matches are listed to pick from.
+- **Gene labels**: the arrow is the gene's own strand. Click opens the gene's first external page, Shift+click
+  the second (MorexV3: PanBarLex, then Ensembl Plants; PanBaRT20: the PanBaRT20 portal).
+- **Highlight Genomes**: follow the path of one or more genomes.
+- **Click a block** for the genomes in it, their strand and, where available, their own coordinates
+  (with a copy button).
+- **Load alignment**: paste align2graph output rows, barleymap-style genome coordinates
+  (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
+  The hits are marked on the graph and kept in the URL.
+- Every view has its own URL, so the address bar can be shared. The URL parameters are described in
+  [docs/URL_SPEC.md](docs/URL_SPEC.md) (for links from barleymap or align2graph).
+
+What the drawing means:
+
+| Mark | Meaning |
+|------|---------|
+| Dashed wire | genome on the reverse strand in that block |
+| Dotted line | a highlighted genome is absent in the blocks it skips |
+
+## Repository layout
 
 ```text
-chromosomes/
-├── Pan76/
-│   └── Pan76_tube_map_chr*.json.gz
-└── Wheat30/
-    └── Wheat30_mmap_pro_chr*.json.gz
+viewer_config.yaml     what to build: graphs, sources, gene annotations, gene links, provenance (edit this)
+build_viewer_data.py   builds data/ from the config
+check_links.py         checks the gene links on a sample of genes
+Makefile               build, tests and checks in one command
+index.html, css/, js/  the viewer (plain ES modules, no build step)
+data/                  generated: manifest.json and per graph/chromosome tiles (do not edit)
+sources/               gene tables used by the config (MorexV3 PGSB, PanBaRT20)
+docs/URL_SPEC.md       URL parameters, for linking to the viewer
+tests/                 unit tests of the build and layout check against the previous viewer
 ```
 
-Pan76 gene searches use the PGSB and PanBaRT indexes. Wheat30 gene searches
-use the annotations in the currently selected chromosome.
+The browser reads `data/manifest.json` first: graph and chromosome menus, gene sources, link templates and
+provenance all come from it. Each chromosome is split into tiles of `tile_size` blocks (1,000 by default) with
+the layout already computed, so the viewer only downloads the part being looked at:
 
-# This for the gene indexing
-```
-scp jsarria@161.111.227.25:~contrera/barleymap/datasets/pgsb_HC/pgsb_HC.morexv3 .
-scp jsarria@161.111.227.25:~contrera/barleymap/datasets/pgsb_LC/pgsb_LC.morexv3 .
-cat pgsb_LC.morexv3 pgsb_HC.morexv3 > pgsb_genes.tsv
-```
-
-# To get the json files from the hapIDranges.tsv
-```
-python3 ranges2tubemap.py /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/hapIDranges.tsv /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/ref_ranges.bed /agave/compbio/jsarria/Pan76_tube_map /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/vcf_dbs/hvcf_files/
+```text
+data/<graph>/<chrom>/index.json.gz   block coordinates and tile list
+data/<graph>/<chrom>/t###.json.gz    blocks, segments, layout (loaded when shown)
+data/<graph>/<chrom>/h###.json.gz    hapIDs and per-genome coordinates (loaded when a block is inspected)
+data/<graph>/genes.json.gz           gene index of the graph
 ```
 
-> Enter the website:
-> https://jsarriaa.github.io/barleygraph_phg_viwer/
+## Adding or updating a graph
+
+Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
+
+1. Add or edit the graph in `viewer_config.yaml`. For a PHGv2 build give the database outputs:
+
+   ```yaml
+   - id: Pan76_mmap_pro
+     label: Pan76 (Barley, AnchorWave proali)
+     species: Hordeum vulgare
+     reference: MorexV3
+     source:
+       type: phg
+       hapidranges: /path/to/output/hapIDranges.tsv     # phg sample-hapid-by-range (hapIDs per genome)
+       ref_ranges: /path/to/output/ref_ranges.bed       # phg create-ranges
+       hvcf_bed_dir: /path/to/vcf_dbs/hvcf_files        # *.h.bed: strands and per-genome coordinates
+     annotations: [pgsb_morexv3, panbart20]
+     provenance:
+       aligner: AnchorWave proali
+       ranges: MorexV3 HC chr1H-7H GFF
+       phg_version: "2.5"
+       built: 2026-12-22
+   ```
+
+   `hvcf_bed_dir` is optional: without it, strands are unknown and blocks show no per-genome coordinates.
+   Gene annotation sources (`annotations:` at the top of the file) are TSV or GFF files; each can have link
+   templates to external gene pages. The comments in the config describe every field.
+
+2. Build and check:
+
+   ```bash
+   make build GRAPH=Pan76_mmap_pro   # only this graph; the others keep their data
+   make links                 # gene links work?
+   make test
+   ```
+
+   or `make all` to run the tests, rebuild everything and check the links. After editing only labels,
+   gene links or provenance, `make manifest` updates `data/manifest.json` without rebuilding the data.
+
+   Data of graphs or chromosomes no longer in the config is deleted from `data/`, so it is not published.
+   Graphs built on the same reference ranges (e.g. one PHG database per aligner) open at the same region
+   when you switch between them in the viewer.
+
+   The build reports blocks, segments, the share of 1-bp placeholders and the number of gap bridges per
+   chromosome, and the size of the output. It warns above 50 MB per file and stops above 95 MB (GitHub
+   limit 100 MB); the whole site must stay under 1 GB.
+
+3. Look at it locally with `make serve` and open http://127.0.0.1:8000.
+
+4. Commit `viewer_config.yaml` and `data/`, and push: GitHub Pages serves the new version.
+
+## Gene annotation sources
+
+| Source | File | Origin |
+|--------|------|--------|
+| MorexV3 genes (PGSB HC+LC) | `sources/pgsb_genes.tsv` | barleymap datasets `pgsb_HC.morexv3` + `pgsb_LC.morexv3` |
+| PanBaRT20 transcripts | `sources/panbart_graph.tsv` | PanBaRT20 transcripts placed on the graph with align2graph (`sources/panbart_anno.tsv`) |
+| IW143 genes | IW143 GFF of the Wheat30 build | projected PGSB annotation |
+
+Gene links: HC MorexV3 genes open in PanBarLex (the r3 ID is lifted over to the PanBarLex `HORVU.MOREX.PROJ`
+ID on click) and in Ensembl Plants. LC genes are not in Ensembl Plants and about half of them are not in the
+PanBarLex liftover either; for those the viewer says so instead of opening an empty page. Wheat genes have no
+external link yet.
