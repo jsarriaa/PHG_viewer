@@ -81,7 +81,7 @@ export async function resolveHit(hit) {
     if (si < 0) { hit.problem = `genome ${hit.genome} is not in ${state.graph.id}`; hit.problemKind = 'genome'; return hit; }
     hit.sample = si;
     if (!state.index.has_coords) {
-        hit.problem = `per-genome coordinates are not available for this ${state.graph.id} build`;
+        hit.problem = `cannot be placed on ${state.graph.id}`;
         hit.problemKind = 'coords';
         return hit;
     }

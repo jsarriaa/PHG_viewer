@@ -265,7 +265,7 @@ function showGeneResults(hits) {
     box.replaceChildren();
     hits.forEach((g, n) => {
         const div = document.createElement('div');
-        div.innerHTML = `${escapeHtml(g.name)} <span class="src">${escapeHtml(g.chrom)}:${formatBp(g.start)} · ${escapeHtml(sourceInfo(g.source).label || g.source)}</span>`;
+        div.innerHTML = `${escapeHtml(g.name)} <span class="src">${escapeHtml(g.chrom)}:${formatBp(g.start)}${sourceInfo(g.source).label ? ` · ${escapeHtml(sourceInfo(g.source).label)}` : ''}</span>`;
         div.addEventListener('mousedown', e => { e.preventDefault(); goToGene(g); });
         if (n === 0) div.classList.add('active');
         box.append(div);
@@ -345,7 +345,7 @@ function updateLegend() {
     });
     const note = document.createElement('div');
     note.className = 'legend-note';
-    note.innerHTML = 'Dashed wire = reverse strand (−)<br>Dotted line = genome absent in the blocks between';
+    note.innerHTML = 'Dashed wire = reverse strand (−)';
     legend.append(note);
 }
 
@@ -381,16 +381,15 @@ $('aboutButton').addEventListener('click', () => {
     showOnly(null);
     const g = state.graph, m = state.manifest;
     const prov = Object.entries(g.provenance || {}).map(([k, v]) => `<dt>${escapeHtml(k.replace(/_/g, ' '))}</dt><dd>${escapeHtml(v)}</dd>`).join('');
-    const sources = g.gene_sources.map(s => {
+    const sources = g.gene_sources.filter(s => sourceInfo(s).label).map(s => {
         const info = sourceInfo(s);
         return `<li>${escapeHtml(info.label || s)}${info.origin ? `<br><span class="note">${escapeHtml(info.origin)}</span>` : ''}${(info.links || []).length ? `<br><span class="note">links to ${info.links.map(l => escapeHtml(l.label || l.url)).join(', ')}</span>` : ''}</li>`;
     }).join('');
-    const coords = g.chromosomes.some(c => c.has_coords) ? 'available' : 'not available for this build';
     panel.innerHTML = `<span class="close" data-close="aboutPanel">✕</span><h3>${escapeHtml(g.label)}</h3>
         <dl><dt>species</dt><dd><i>${escapeHtml(g.species)}</i></dd><dt>reference</dt><dd>${escapeHtml(g.reference)}</dd>
         <dt>genomes</dt><dd>${g.samples.length}</dd><dt>chromosomes</dt><dd>${g.chromosomes.map(c => c.name).join(', ')}</dd>
         ${prov}
-        <dt>genome coords</dt><dd>${coords}</dd><dt>data built</dt><dd>${escapeHtml(g.built)} (viewer data ${escapeHtml(m.build_id)}, builder ${escapeHtml(m.builder_commit)})</dd></dl>
+        <dt>data built</dt><dd>${escapeHtml(g.built)} (viewer data ${escapeHtml(m.build_id)}, builder ${escapeHtml(m.builder_commit)})</dd></dl>
         <h3 style="margin-top:10px;">Gene annotation</h3><ul style="margin:0; padding-left:18px;">${sources}</ul>`;
     showOnly('aboutPanel');
 });
@@ -414,7 +413,7 @@ view.onBlockClick = async seg => {
     panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span>
         <h3>Block ${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}</h3>
         <div class="note">hapID <code>${escapeHtml(det.hash || '?')}</code></div>
-        <div class="note">${seg.samples.length} genomes${hasCoords ? '' : ` · each genome's own coordinates are not available in this ${escapeHtml(state.graph.id)} build (reference coordinates above)`}</div>
+        <div class="note">${seg.samples.length} genomes</div>
         <div class="row-actions"><button class="copy-btn" id="copyBlock">Copy table (TSV)</button>
         <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button></div>
         <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th>' : ''}</tr>${rows}</table>`;
@@ -441,7 +440,7 @@ function alignReport() {
         else if (h.problem) report.push(`✘ ${name}${escapeHtml(where)}: ${escapeHtml(h.problem)}`);
         else report.push(`· ${name}${escapeHtml(where)}: on ${escapeHtml(h.graphChrom)} (open it to place)`);
     });
-    if (noCoords.length) report.push(`✘ ${noCoords.length} hit${noCoords.length > 1 ? 's' : ''} in genome coordinates cannot be placed: this ${escapeHtml(state.graph.id)} build has no per-genome coordinates. Paste the align2graph output rows or reference (${escapeHtml(state.graph.reference)}) coordinates instead; the genomes are highlighted.`);
+    if (noCoords.length) report.push(`✘ ${noCoords.length} hit${noCoords.length > 1 ? 's' : ''} could not be placed on ${escapeHtml(state.graph.id)}.`);
     $('alignReport').innerHTML = report.join('<br>');
 }
 
@@ -480,7 +479,7 @@ loadManifest().then(manifest => {
     const sel = $('graphSelect');
     sel.replaceChildren(new Option("-- Select --", ""));
     manifest.graphs.forEach(g => sel.add(new Option(g.label, g.id)));
-    $('version-tag').innerText = `v3.0 · data ${manifest.built}`;
+    $('version-tag').innerText = `v3.0 · ${String(manifest.built).slice(0, 10)}`;
     setStatus("Select a graph to begin.");
     return applyUrlState();
 }).catch(err => showError(`Could not start: ${err.message}`));

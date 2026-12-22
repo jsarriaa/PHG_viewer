@@ -7,10 +7,10 @@ share each haplotype, genes, and alignment hits from align2graph / barleymap.
 
 ## Graphs
 
-| Graph | Genomes | Reference | Chromosomes | Gene sources | Per-genome coordinates |
-|-------|---------|-----------|-------------|--------------|------------------------|
-| Pan76_mmap_pro (Barley, AnchorWave proali) | 76 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 | yes |
-| Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes | yes |
+| Graph | Genomes | Reference | Chromosomes | Gene sources |
+|-------|---------|-----------|-------------|--------------|
+| Pan76_mmap_pro (Barley, mmap_proali) | 76 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 |
+| Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes |
 
 The **About** button in the viewer shows how each graph was built (aligner, ranges, PHG version, date).
 
@@ -21,8 +21,7 @@ The **About** button in the viewer shows how each graph was built (aligner, rang
 - **Gene labels**: the arrow is the gene's own strand. Click opens the gene's first external page, Shift+click
   the second (MorexV3: PanBarLex, then Ensembl Plants; PanBaRT20: the PanBaRT20 portal).
 - **Highlight Genomes**: follow the path of one or more genomes.
-- **Click a block** for the genomes in it, their strand and, where available, their own coordinates
-  (with a copy button).
+- **Click a block** for the genomes in it, their strand and their own coordinates (with a copy button).
 - **Load alignment**: paste align2graph output rows, barleymap-style genome coordinates
   (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
   The hits are marked on the graph and kept in the URL.
@@ -57,7 +56,7 @@ the layout already computed, so the viewer only downloads the part being looked 
 ```text
 data/<graph>/<chrom>/index.json.gz   block coordinates and tile list
 data/<graph>/<chrom>/t###.json.gz    blocks, segments, layout (loaded when shown)
-data/<graph>/<chrom>/h###.json.gz    hapIDs and per-genome coordinates (loaded when a block is inspected)
+data/<graph>/<chrom>/h###.json.gz    hapIDs and each genome's coordinates (loaded when a block is inspected)
 data/<graph>/genes.json.gz           gene index of the graph
 ```
 
@@ -69,14 +68,14 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
 
    ```yaml
    - id: Pan76_mmap_pro
-     label: Pan76 (Barley, AnchorWave proali)
+     label: Pan76 (Barley, mmap_proali)
      species: Hordeum vulgare
      reference: MorexV3
      source:
        type: phg
        hapidranges: /path/to/output/hapIDranges.tsv     # phg sample-hapid-by-range (hapIDs per genome)
        ref_ranges: /path/to/output/ref_ranges.bed       # phg create-ranges
-       hvcf_bed_dir: /path/to/vcf_dbs/hvcf_files        # *.h.bed: strands and per-genome coordinates
+       hvcf_bed_dir: /path/to/vcf_dbs/hvcf_files        # *.h.bed: strands and each genome's coordinates
      annotations: [pgsb_morexv3, panbart20]
      provenance:
        aligner: AnchorWave proali
@@ -85,7 +84,6 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
        built: 2026-12-22
    ```
 
-   `hvcf_bed_dir` is optional: without it, strands are unknown and blocks show no per-genome coordinates.
    Gene annotation sources (`annotations:` at the top of the file) are TSV or GFF files; each can have link
    templates to external gene pages. The comments in the config describe every field.
 
@@ -110,14 +108,18 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
 
 3. Look at it locally with `make serve` and open http://127.0.0.1:8000.
 
-4. Commit `viewer_config.yaml` and `data/`, and push: GitHub Pages serves the new version.
+4. Commit `viewer_config.yaml` and `data/`, and publish with `make publish` (`make publish-dry` first to see
+   what it would do). It runs the tests, removes data that is no longer used (old tiles, deleted graphs or
+   chromosomes) from the git history, so the repository only keeps what the website serves, and pushes main;
+   GitHub Pages serves the new version. Removing old data rewrites history: other clones then need
+   `git fetch && git reset --hard origin/main`. Needs `python3 -m pip install --user git-filter-repo`.
 
 ## Gene annotation sources
 
 | Source | File | Origin |
 |--------|------|--------|
 | MorexV3 genes (PGSB HC+LC) | `sources/pgsb_genes.tsv` | barleymap datasets `pgsb_HC.morexv3` + `pgsb_LC.morexv3` |
-| PanBaRT20 transcripts | `sources/panbart_graph.tsv` | PanBaRT20 transcripts placed on the graph with align2graph (`sources/panbart_anno.tsv`) |
+| PanBaRT20 transcripts | `sources/panbart_graph.tsv` | PanBaRT20 transcripts in MorexV3 coordinates (first five columns of `sources/panbart_anno.tsv`) |
 | IW143 genes | IW143 GFF of the Wheat30 build | projected PGSB annotation |
 
 Gene links: HC MorexV3 genes open in PanBarLex (the r3 ID is lifted over to the PanBarLex `HORVU.MOREX.PROJ`

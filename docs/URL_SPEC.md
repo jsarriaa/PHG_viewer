@@ -31,7 +31,7 @@ Each hit is one of:
 | Form | Meaning |
 |------|---------|
 | `chr2H:460536769-460539771` | Interval in reference coordinates. |
-| `chr2H@Igri:457539996-457542998(+)` | Interval in the coordinates of genome `Igri` (barleymap "other alignments" form). The genome is also highlighted. Needs per-genome coordinates in the build (`has_coords` in the chromosome index); otherwise the hit is listed as not placeable. |
+| `chr2H@Igri:457539996-457542998(+)` | Interval in the coordinates of genome `Igri` (barleymap "other alignments" form). The genome is also highlighted. |
 | `<label>\|<either of the above>` | Same, shown with a label (e.g. the query name). |
 
 Chromosome names may carry a suffix after `_` (`chr2H_LR890097.1`); only the part before it is used to pick

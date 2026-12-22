@@ -4,13 +4,14 @@
 #   make manifest             refresh annotation sources, links and provenance only
 #   make links N=50           check gene links on 50 genes per source
 #   make serve                local viewer on http://127.0.0.1:8000
+#   make publish              tests, old data removed from the git history, push to GitHub (publish-dry: report only)
 CONFIG ?= viewer_config.yaml
 PYTHON ?= python3
 GRAPH ?=
 N ?= 20
 PORT ?= 8000
 
-.PHONY: all test build manifest links parity serve
+.PHONY: all test build manifest links parity serve publish publish-dry
 
 all: test build links
 
@@ -33,3 +34,10 @@ parity:
 
 serve:
 	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1
+
+# removes old data from the git history and pushes main (rewrites history: see publish.sh)
+publish:
+	./publish.sh
+
+publish-dry:
+	./publish.sh --dry-run

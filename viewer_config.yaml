@@ -50,10 +50,10 @@ annotations:
         check_url: https://rest.ensembl.org/lookup/id/{id}?content-type=application/json
         verify: true
   panbart20:
-    label: PanBaRT20 transcripts (graph coordinates by align2graph)
+    label: PanBaRT20 transcripts
     format: tsv
     path: sources/panbart_graph.tsv
-    origin: PanBaRT20 transcripts mapped to the Pan20 graph with align2graph (panbart_anno.tsv)
+    origin: PanBaRT20 transcripts in MorexV3 coordinates (sources/panbart_anno.tsv, first five columns)
     color: secondary
     links:
       # the portal has gene pages only (PanBaRT20_chr1HG00001), not transcripts (.1)
@@ -72,7 +72,7 @@ annotations:
 graphs:
   - id: Pan76_mmap_pro
     aliases: [Pan76]        # older links (?region=Pan76/...) open this graph
-    label: Pan76 (Barley, AnchorWave proali)
+    label: Pan76 (Barley, mmap_proali)
     species: Hordeum vulgare
     reference: MorexV3
     source:
@@ -84,14 +84,14 @@ graphs:
     provenance:
       pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
       aligner: AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)
-      ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)
+      ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)
       phg_version: "2.5.15"
       built: 2026-12-22
 
   # Same reference ranges as Pan76_mmap_pro, so the two graphs share block coordinates and genes.
   # Uncomment once the 75 genoAli alignments, load-vcf, hvcf beds and hapIDranges are done.
   # - id: Pan76_gmap_geno
-  #   label: Pan76 (Barley, AnchorWave genoAli)
+  #   label: Pan76 (Barley, gmap_genoali)
   #   species: Hordeum vulgare
   #   reference: MorexV3
   #   source:
@@ -103,7 +103,7 @@ graphs:
   #   provenance:
   #     pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
   #     aligner: AnchorWave genoAli -IV with GMAP CDS anchors (-ar reference SAM)
-  #     ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)
+  #     ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)
   #     phg_version: "2.5"
   #     built: YYYY-MM-DD
 

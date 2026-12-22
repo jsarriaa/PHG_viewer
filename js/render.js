@@ -181,7 +181,7 @@ function draw(lo, hi) {
             .style("fill", sourceColor(gene.source))
             .attr("x", centerX).attr("y", y).attr("transform", `rotate(-30, ${centerX}, ${y})`).text(gene.name + arrow)
             .on("mouseover", () => showTooltip(
-                `<div style="color:${sourceColor(gene.source)}; margin-bottom:5px;"><strong>${escapeHtml(sourceInfo(gene.source).label || gene.source)}</strong></div>` +
+                (sourceInfo(gene.source).label ? `<div style="color:${sourceColor(gene.source)}; margin-bottom:5px;"><strong>${escapeHtml(sourceInfo(gene.source).label)}</strong></div>` : '') +
                 `<strong>${escapeHtml(gene.name)}</strong><br>${escapeHtml(gene.chrom)}:${formatBp(gene.start)}-${formatBp(gene.end)}<br>` +
                 `<span style="color:var(--dim-text);">Strand: ${escapeHtml(gene.strand)}${linkNote}</span>`))
             .on("mousemove", moveTooltip).on("mouseout", hideTooltip);
@@ -273,43 +273,68 @@ function segmentTip(d, det) {
     return tip;
 }
 
-// Y of a sample's wire inside a pipe (mixed-strand pipes have separate +/- wires)
-function laneY(seg, i) {
-    if (!seg.is_mixed) return seg.y;
-    return sampleStrand(seg, i) === '-' ? seg.y + strandOffset : seg.y - strandOffset;
+// Where each highlighted genome runs inside a pipe: the genomes highlighted in the same pipe are spread
+// evenly across its thickness (in selection order), so a single one runs through the middle. In a pipe
+// with genomes on both strands, + and - genomes are spread over the upper and lower half.
+function highlightLayout(segs, sel) {
+    const pos = new Map();
+    segs.forEach(seg => {
+        const here = sel.filter(i => seg.samples.includes(i));
+        if (!here.length) return;
+        const top = seg.y - seg.base_t / 2;
+        const lanes = seg.is_mixed
+            ? [[here.filter(i => sampleStrand(seg, i) !== '-'), top, seg.base_t / 2],
+               [here.filter(i => sampleStrand(seg, i) === '-'), seg.y, seg.base_t / 2]]
+            : [[here, top, seg.base_t]];
+        const m = new Map();
+        lanes.forEach(([lane, y0, h]) => {
+            const step = h / (lane.length + 1);
+            const w = Math.max(0.8, Math.min(2.5, step * 0.8));
+            lane.forEach((i, k) => m.set(i, { y: y0 + step * (k + 1), w }));
+        });
+        pos.set(seg, m);
+    });
+    return pos;
 }
 
 export function updateHighlights() {
     if (!view.active) return;
     const layer = d3.select("#highlights-layer");
     layer.selectAll("*").remove();
-    const selected = view.selected;
     const segAt = (col, k) => (state.segsByCol[col] || [])[k];
-    selected.forEach((name, idx) => {
-        const i = state.graph.samples.indexOf(name);
-        if (i < 0) return;
-        const off = (idx - (selected.length - 1) / 2) * 3.5;
-        const color = colorScale(name);
-        layer.selectAll(null).data(view.active.segs.filter(s => s.samples.includes(i))).enter().append("line")
+    const sel = view.selected.map(name => state.graph.samples.indexOf(name)).filter(i => i >= 0);
+    if (!sel.length) return;
+    const pos = highlightLayout(view.active.segs, sel);
+    const at = (seg, i) => { const m = seg && pos.get(seg); return m ? m.get(i) : null; };
+    sel.forEach(i => {
+        const color = colorScale(state.graph.samples[i]);
+        layer.selectAll(null).data(view.active.segs.filter(s => pos.has(s) && pos.get(s).has(i))).enter().append("line")
             .attr("x1", d => d.x1).attr("x2", d => d.x2)
-            .attr("y1", d => laneY(d, i) + off).attr("y2", d => laneY(d, i) + off)
-            .style("stroke", color).style("stroke-width", 2.5).style("pointer-events", "none")
-            .style("stroke-dasharray", d => d.placeholder ? "2,3" : sampleStrand(d, i) === '-' ? "4,4" : "none");
+            .attr("y1", d => at(d, i).y).attr("y2", d => at(d, i).y)
+            .style("stroke", color).style("stroke-width", d => at(d, i).w).style("pointer-events", "none")
+            .style("stroke-dasharray", d => sampleStrand(d, i) === '-' ? "4,4" : "none");
         layer.selectAll(null).data(view.active.trans.filter(t => t.samples.includes(i))).enter().append("path")
             .attr("d", d => {
+                const a = at(segAt(d.col - 1, d.src), i), b = at(segAt(d.col, d.tgt), i);
+                if (!a || !b) return "";
                 const src = segAt(d.col - 1, d.src), tgt = segAt(d.col, d.tgt);
-                if (!src || !tgt) return "";
-                return lineGen({ source: { x: src.x2, y: laneY(src, i) + off }, target: { x: tgt.x1, y: laneY(tgt, i) + off } });
+                return lineGen({ source: { x: src.x2, y: a.y }, target: { x: tgt.x1, y: b.y } });
             })
-            .style("stroke", color).style("stroke-width", 2.5).style("fill", "none").style("pointer-events", "none");
+            .style("stroke", color).style("stroke-width", d => {
+                const a = at(segAt(d.col - 1, d.src), i), b = at(segAt(d.col, d.tgt), i);
+                return a && b ? Math.min(a.w, b.w) : 0;
+            })
+            .style("fill", "none").style("pointer-events", "none");
+        // genome absent in the blocks between: dotted line from where it was last present
         layer.selectAll(null).data(view.active.bridges.filter(b => b.samples.includes(i))).enter().append("path")
             .attr("d", d => {
-                const tgt = segAt(d.col, d.tgt), src = segAt(d.src[0], d.src[1]);
-                if (!tgt) return "";
-                const sx = src ? src.x2 : tgt.x1 - transitionWidth, sy = src ? laneY(src, i) + off : laneY(tgt, i) + off;
-                return lineGen({ source: { x: sx, y: sy }, target: { x: tgt.x1, y: laneY(tgt, i) + off } });
+                const tgt = segAt(d.col, d.tgt), b = at(tgt, i);
+                if (!b) return "";
+                const src = segAt(d.src[0], d.src[1]), a = at(src, i);
+                const sx = src && a ? src.x2 : tgt.x1 - transitionWidth, sy = a ? a.y : b.y;
+                return lineGen({ source: { x: sx, y: sy }, target: { x: tgt.x1, y: b.y } });
             })
-            .style("stroke", color).style("stroke-width", 2).style("stroke-dasharray", "2,4").style("fill", "none").style("pointer-events", "none");
+            .style("stroke", color).style("stroke-width", 1.5).style("stroke-dasharray", "2,4").style("fill", "none").style("pointer-events", "none");
     });
 }
 
@@ -317,7 +342,6 @@ export function drawHits() {
     if (!view.active) return;
     const layer = d3.select("#hits-layer");
     layer.selectAll("*").remove();
-    const labelsAt = new Map();     // labels of hits starting on the same block are stacked, not overlapped
     view.hits.filter(h => h.cols && h.graphChrom === state.chrom.name).forEach(h => {
         const lo = Math.max(h.cols[0], view.active.lo), hi = Math.min(h.cols[1], view.active.hi);
         if (lo > hi) return;
@@ -330,10 +354,5 @@ export function drawHits() {
         const x1 = lo * colWidth - colWidth / 2 + 4, x2 = hi * colWidth + colWidth / 2 - 4;
         layer.append("rect").attr("class", "hit-box").attr("x", x1).attr("y", top - 12)
             .attr("width", x2 - x1).attr("height", bottom - top + 24).attr("rx", 8);
-        const prev = labelsAt.get(lo);
-        const y = prev === undefined ? bottom + 32 : Math.max(bottom + 32, prev + 16);
-        labelsAt.set(lo, y);
-        const name = h.genome && h.label !== h.genome ? `${h.label} (${h.genome})` : h.label;
-        layer.append("text").attr("class", "hit-label").attr("x", x1 + 6).attr("y", y).text(name);
     });
 }

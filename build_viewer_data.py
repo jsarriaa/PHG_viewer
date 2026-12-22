@@ -496,7 +496,7 @@ def annotations_for_manifest(annotations):
         links = a.get("links") or ([a["link"]] if "link" in a else [])
         if links:
             out[name]["links"] = links
-    out["ranges"] = {"label": "Genes named in the graph ranges", "color": "primary"}
+    out["ranges"] = {"label": "", "color": "primary"}     # genes only named in the ranges file: no label shown
     return out
 
 

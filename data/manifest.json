@@ -1,5 +1,5 @@
 {
- "build_id": "20261222120215",
+ "build_id": "20261222123407",
  "built": "2026-12-22 12:02",
  "builder_commit": "015c56f",
  "settings": {
@@ -31,9 +31,9 @@
    ]
   },
   "panbart20": {
-   "label": "PanBaRT20 transcripts (graph coordinates by align2graph)",
+   "label": "PanBaRT20 transcripts",
    "color": "secondary",
-   "origin": "PanBaRT20 transcripts mapped to the Pan20 graph with align2graph (panbart_anno.tsv)",
+   "origin": "PanBaRT20 transcripts in MorexV3 coordinates (sources/panbart_anno.tsv, first five columns)",
    "links": [
     {
      "label": "PanBaRT20 portal",
@@ -50,7 +50,7 @@
    "origin": "lpTriDicc.IW143.WGGB.1.0.projected.gff (UniBologna Assembly_frozen)"
   },
   "ranges": {
-   "label": "Genes named in the graph ranges",
+   "label": "",
    "color": "primary"
   }
  },
@@ -60,7 +60,7 @@
    "aliases": [
     "Pan76"
    ],
-   "label": "Pan76 (Barley, AnchorWave proali)",
+   "label": "Pan76 (Barley, mmap_proali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
    "samples": [
@@ -285,7 +285,7 @@
    "provenance": {
     "pangenome": "76 barley genomes (MorexV3 reference + 75 assemblies)",
     "aligner": "AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)",
-    "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)",
+    "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)",
     "phg_version": "2.5.15",
     "built": "2026-12-22"
    },
@@ -616,7 +616,8 @@
    "stats": {
     "placeholder_pct": 7.46
    },
-   "built": "2026-12-22 11:35"
+   "built": "2026-12-22 11:35",
+   "aliases": []
   }
  ]
 }

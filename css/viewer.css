@@ -141,7 +141,6 @@ button:hover { background: #2980b9; }
 
 /* alignment hits from align2graph / barleymap */
 .hit-box { fill: none; stroke: #f39c12; stroke-width: 3px; }
-.hit-label { fill: #f39c12; font-size: 13px; font-family: monospace; font-weight: bold; }
 
 .loading-text { fill: var(--dim-text); font-size: 14px; font-family: monospace; }
 
