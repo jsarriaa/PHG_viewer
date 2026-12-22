@@ -1,0 +1,486 @@
+// Entry point: menus from data/manifest.json, URL state, genome picker, gene search, navigation and panels.
+import { state, loadManifest, graphById, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
+         sampleName } from './data.js';
+import { view, initView, clearView, render, updateHighlights, drawHits, goToColumns, visibleColumnRange,
+         colorScale, escapeHtml, colWidth } from './render.js';
+import { searchGenes, sourceInfo } from './genes.js';
+import { parseAlignments, resolveHit, hitsToParam } from './a2g.js';
+
+const $ = id => document.getElementById(id);
+const statusDiv = $('status');
+const formatBp = d3.format(",");
+
+// ---------------------------------------------------------------- theme
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    $('themeToggle').innerText = theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+}
+$('themeToggle').addEventListener('click', () => {
+    const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(theme);
+    try { localStorage.setItem('theme', theme); } catch (e) {}
+});
+try {
+    const saved = localStorage.getItem('theme');
+    if (saved) applyTheme(saved);
+    else if (window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
+} catch (e) {}
+
+// ---------------------------------------------------------------- status
+
+let errorTimeout = null;
+function setStatus(msg, color = "var(--dim-text)") { statusDiv.style.color = color; statusDiv.innerText = msg; }
+window.addEventListener("viewer:status", e => setStatus(e.detail, "#e67e22"));
+function showError(msg) {
+    setStatus(msg, "#c62828");
+    clearTimeout(errorTimeout);
+    errorTimeout = setTimeout(() => {
+        if (state.index) setStatus(`${state.graph.id} ${state.chrom.name} loaded.`, "var(--primary-color)");
+        else setStatus($('graphSelect').value ? "Choose a chromosome." : "Select a graph to begin.");
+    }, 5000);
+}
+
+// ---------------------------------------------------------------- URL state
+
+function currentRegion() {
+    if (!state.index) return null;
+    const [first, last] = visibleColumnRange();
+    return { start: state.index.starts[first], end: state.index.ends[last] };
+}
+
+function updateURL({ gene = null, start = null, end = null, replace = false } = {}) {
+    const url = new URL(window.location);
+    ['region', 'graph', 'gene', 'chrom', 'start', 'end', 'highlight', 'hits'].forEach(k => url.searchParams.delete(k));
+    if (state.graph) url.searchParams.set('graph', state.graph.id);
+    if (state.graph && state.chrom && start) {
+        url.searchParams.delete('graph');
+        url.searchParams.set('region', `${state.graph.id}/${state.chrom.name}/${start}${end ? '-' + end : ''}`);
+    }
+    if (gene) url.searchParams.set('gene', gene);
+    if (view.selected.length) url.searchParams.set('highlight', view.selected.join(','));
+    if (view.hits.length) url.searchParams.set('hits', hitsToParam(view.hits));
+    // keep / , : @ readable in the address bar (allowed unencoded in a query string)
+    url.search = url.search.replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3A/gi, ':').replace(/%40/g, '@');
+    if (replace) window.history.replaceState({}, '', url);
+    else window.history.pushState({}, '', url);
+}
+
+// Shows the view described by the URL; used on first load and on browser back/forward
+async function applyUrlState() {
+    const p = new URLSearchParams(window.location.search);
+    const ids = state.manifest.graphs.flatMap(g => [g.id, ...(g.aliases || [])]).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const m = (p.get('region') || '').match(new RegExp(`^(${ids})/([^/]+)/([\\d,]+)(?:-([\\d,]+))?$`));
+    const gene = p.get('gene');
+    let graphId = m ? m[1] : p.get('graph');
+    const hitsText = p.get('hits');
+    if (!graphId && (gene || p.get('chrom') || hitsText)) graphId = state.manifest.graphs[0].id;
+    if (!graphId || !graphById(graphId)) return;
+    graphId = graphById(graphId).id;      // aliases (older graph ids) open the current graph
+
+    if (!state.graph || state.graph.id !== graphId) await selectGraph(graphId, { fromUrl: true });
+    view.selected = (p.get('highlight') || '').split(',').map(s => s.trim()).filter(s => state.graph.samples.includes(s));
+    renderGenomeList(); updateLegend();
+
+    if (hitsText) {
+        $('alignInput').value = hitsText.split(';').join('\n');
+        await showAlignments(hitsText, { fromUrl: true, moveTo: !m });
+    }
+    const chromName = m ? m[2] : p.get('chrom');
+    const start = m ? parseInt(m[3].replace(/,/g, ''), 10) : parseInt(p.get('start'), 10);
+    const end = m && m[4] ? parseInt(m[4].replace(/,/g, ''), 10) : (p.get('end') ? parseInt(p.get('end'), 10) : null);
+    if (chromName && start) {
+        $('jumpStart').value = start; $('jumpEnd').value = end || "";
+        if (gene) $('geneSearch').value = gene;
+        await selectChromosome(chromName, { fromUrl: true });
+        await jumpToPosition(start, end, gene, { fromUrl: true });
+    } else if (gene) {
+        $('geneSearch').value = gene;
+        await findGene(gene, { fromUrl: true });
+    }
+    updateHighlights();
+}
+window.addEventListener('popstate', () => applyUrlState().catch(err => showError(err.message)));
+
+// ---------------------------------------------------------------- graph and chromosome
+
+function setChromosomeControlsEnabled(enabled) {
+    ["samplePicker", "jumpStart", "jumpEnd", "jumpButton"].forEach(id => { $(id).disabled = !enabled; });
+    if (!enabled) $('genome-panel').hidden = true;
+}
+
+async function selectGraph(graphId, { fromUrl = false } = {}) {
+    const graph = graphById(graphId);
+    $('graphSelect').value = graphId || "";
+    state.requestId++;
+    state.index = null; state.chrom = null; state.graph = graph;
+    view.hits = []; view.active = null;
+    clearView(); updateOverview();
+    setChromosomeControlsEnabled(false);
+    ['aboutPanel', 'blockPanel'].forEach(id => { $(id).hidden = true; });
+    const chromSelect = $('chromSelect');
+    chromSelect.replaceChildren(new Option(graph ? "-- Select chromosome --" : "-- Select graph first --", ""));
+    if (!graph) { setStatus("Select a graph to begin."); $('aboutButton').disabled = $('alignButton').disabled = true; return; }
+    graph.chromosomes.forEach(c => chromSelect.add(new Option(c.name, c.name)));
+    chromSelect.disabled = false;
+    $('aboutButton').disabled = $('alignButton').disabled = false;
+    view.selected = view.selected.filter(s => graph.samples.includes(s));
+    colorScale.domain([]);
+    renderGenomeList(); updateLegend();
+    setStatus(`${graph.label}: loading gene index…`);
+    $('geneSearch').disabled = $('geneSearchButton').disabled = true;
+    try {
+        await loadGenes(graph);
+        $('geneSearch').disabled = $('geneSearchButton').disabled = false;
+        setStatus(`${graph.label} selected (${graph.samples.length} genomes, ${formatBp(state.genes.list.length)} genes). Choose a chromosome.`);
+    } catch (err) {
+        showError(`Could not load the gene index: ${err.message}`);
+    }
+    if (!fromUrl) updateURL();
+}
+
+async function selectChromosome(name, { fromUrl = false } = {}) {
+    if (state.chrom && state.chrom.name === name && state.index) return;
+    const chrom = state.graph.chromosomes.find(c => c.name === name);
+    if (!chrom) { showError(`${name} is not a chromosome of ${state.graph.id}`); return; }
+    $('chromSelect').value = name;
+    clearView(); view.active = null;
+    setChromosomeControlsEnabled(false);
+    setStatus(`Loading ${name}…`, "#d35400");
+    const t0 = performance.now();
+    const index = await openChromosome(state.graph, chrom);
+    if (!index) return;
+    await Promise.all(view.hits.filter(h => !h.problemKind && h.graphChrom === name).map(resolveHit));
+    if (view.hits.length) alignReport();
+    setChromosomeControlsEnabled(true);
+    renderGenomeList();
+    updateOverview();
+    if (!fromUrl) {
+        await goToColumns(0, 0, { animate: false, keepZoom: false });
+        updateURL({ start: index.starts[0], end: null, replace: true });
+    }
+    render(true);
+    setStatus(`${state.graph.id} ${name}: ${formatBp(index.starts.length)} blocks, ${formatBp(chrom.end)} bp (${((performance.now() - t0) / 1000).toFixed(1)} s)`, "var(--primary-color)");
+}
+
+// switching between graphs of the same reference (e.g. two aligners) keeps the chromosome and region
+async function switchGraph(graphId) {
+    const prev = state.graph, chrom = state.chrom && state.chrom.name, region = state.index ? currentRegion() : null;
+    await selectGraph(graphId);
+    const g = state.graph;
+    if (!g || !prev || !chrom || !region || g.reference !== prev.reference || !g.chromosomes.some(c => c.name === chrom)) return;
+    await selectChromosome(chrom, { fromUrl: true });
+    await jumpToPosition(region.start, region.end, null, { fromUrl: true });
+    updateHighlights();
+    updateURL({ start: region.start, end: region.end, replace: true });
+}
+$('graphSelect').addEventListener('change', e => switchGraph(e.target.value).catch(err => showError(err.message)));
+$('chromSelect').addEventListener('change', e => {
+    if (e.target.value) selectChromosome(e.target.value).catch(err => showError(`Could not load chromosome: ${err.message}`));
+});
+
+// ---------------------------------------------------------------- navigation
+
+async function jumpToPosition(start, end, label = null, { fromUrl = false } = {}) {
+    if (!state.index) return;
+    const a = columnIndexForPosition(start), b = end ? columnIndexForPosition(end) : a;
+    await goToColumns(Math.min(a, b), Math.max(a, b));
+    if (!fromUrl) updateURL({ gene: label, start, end });
+    setStatus(`Viewing ${label || 'region'} near ${state.chrom.name}:${formatBp(start)}`, "var(--primary-color)");
+}
+
+function jumpFromInputs() {
+    const start = parseInt($('jumpStart').value, 10), end = parseInt($('jumpEnd').value, 10);
+    if (!state.index) { showError("Select a graph and chromosome before jumping to a region."); return; }
+    if (start && !isNaN(start)) jumpToPosition(start, isNaN(end) ? null : end);
+}
+$('jumpButton').addEventListener('click', jumpFromInputs);
+["jumpStart", "jumpEnd"].forEach(id => $(id).addEventListener("keypress", e => { if (e.key === "Enter") { e.preventDefault(); jumpFromInputs(); } }));
+
+// overview bar
+function updateOverview() {
+    const overview = $('overview');
+    if (!state.index) { overview.classList.add('empty'); return; }
+    overview.classList.remove('empty');
+    const { starts, ends } = state.index;
+    const n = starts.length, chromStart = starts[0], chromEnd = ends[n - 1];
+    const span = Math.max(1, chromEnd - chromStart);
+    const [first, last] = visibleColumnRange();
+    const win = $('overview-window');
+    win.style.left = `${(starts[first] - chromStart) / span * 100}%`;
+    win.style.width = `${(ends[last] - starts[first]) / span * 100}%`;
+    $('overview-label').innerText = `${state.chrom.name}:${formatBp(starts[first])}–${formatBp(ends[last])} of ${formatBp(chromEnd)} bp`;
+}
+function moveToOverviewPosition(event) {
+    if (!state.index) return;
+    const rect = $('overview-track').getBoundingClientRect();
+    const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const { starts, ends } = state.index;
+    const pos = starts[0] + fraction * (ends[ends.length - 1] - starts[0]);
+    const idx = columnIndexForPosition(pos);
+    goToColumns(idx, idx, { animate: false, keepZoom: true });
+}
+const overviewTrack = $('overview-track');
+overviewTrack.addEventListener('pointerdown', e => { overviewTrack.setPointerCapture(e.pointerId); moveToOverviewPosition(e); });
+overviewTrack.addEventListener('pointermove', e => { if (overviewTrack.hasPointerCapture(e.pointerId)) moveToOverviewPosition(e); });
+
+let urlTimer = null;
+view.onViewChange = () => {
+    updateOverview();
+    clearTimeout(urlTimer);    // keep the URL on the current region, without flooding the history
+    urlTimer = setTimeout(() => {
+        const r = currentRegion();
+        if (r) updateURL({ start: r.start, end: r.end, replace: true, gene: new URLSearchParams(window.location.search).get('gene') });
+    }, 600);
+};
+
+// ---------------------------------------------------------------- gene search
+
+let geneResults = [];
+async function goToGene(gene, { fromUrl = false } = {}) {
+    $('geneResults').hidden = true;
+    $('geneSearch').value = gene.name;
+    $('jumpStart').value = gene.start; $('jumpEnd').value = gene.end;
+    if (!state.graph.chromosomes.some(c => c.name === gene.chrom)) {
+        showError(`${gene.name} is on ${gene.chrom}, which is not in ${state.graph.id}`);
+        return;
+    }
+    await selectChromosome(gene.chrom, { fromUrl: true });
+    await jumpToPosition(gene.start, gene.end, gene.name, { fromUrl: true });
+    updateURL({ gene: gene.name, start: gene.start, end: gene.end, replace: fromUrl });
+}
+
+async function findGene(query, { fromUrl = false } = {}) {
+    if (!state.graph) { showError("Select a graph before searching for a gene."); return; }
+    const hits = searchGenes(query);
+    if (!hits.length) { showError(`Gene '${query}' not found in ${state.graph.id}.`); return; }
+    const exact = hits.filter(g => g.name.toLowerCase() === query.trim().toLowerCase());
+    if (exact.length === 1 || hits.length === 1 || fromUrl) { await goToGene(exact[0] || hits[0], { fromUrl }); return; }
+    showGeneResults(hits);
+}
+
+function showGeneResults(hits) {
+    geneResults = hits;
+    const box = $('geneResults');
+    box.replaceChildren();
+    hits.forEach((g, n) => {
+        const div = document.createElement('div');
+        div.innerHTML = `${escapeHtml(g.name)} <span class="src">${escapeHtml(g.chrom)}:${formatBp(g.start)} · ${escapeHtml(sourceInfo(g.source).label || g.source)}</span>`;
+        div.addEventListener('mousedown', e => { e.preventDefault(); goToGene(g); });
+        if (n === 0) div.classList.add('active');
+        box.append(div);
+    });
+    box.hidden = false;
+}
+
+$('geneSearchButton').addEventListener('click', () => findGene($('geneSearch').value));
+$('geneSearch').addEventListener('keydown', e => {
+    if (e.key === "Enter") { e.preventDefault(); findGene($('geneSearch').value); }
+    if (e.key === "Escape") $('geneResults').hidden = true;
+});
+$('geneSearch').addEventListener('input', () => {
+    const q = $('geneSearch').value;
+    if (q.trim().length >= 3) { const hits = searchGenes(q, 15); if (hits.length) showGeneResults(hits); else $('geneResults').hidden = true; }
+    else $('geneResults').hidden = true;
+});
+$('geneSearch').addEventListener('blur', () => setTimeout(() => { $('geneResults').hidden = true; }, 150));
+
+// ---------------------------------------------------------------- genome picker & legend
+
+function setSampleSelected(sample, selected) {
+    view.selected = view.selected.filter(s => s !== sample);
+    if (selected) view.selected.push(sample);
+    syncGenomeList(); updateLegend(); updateHighlights();
+    const r = currentRegion();
+    updateURL({ start: r && r.start, end: r && r.end, replace: true });
+}
+
+function renderGenomeList() {
+    const list = $('genomeList');
+    list.replaceChildren();
+    if (state.graph) {
+        const filter = $('genomeFilter').value.trim().toLowerCase();
+        state.graph.samples.filter(s => s.toLowerCase().includes(filter)).forEach(sample => {
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.dataset.sample = sample;
+            checkbox.addEventListener('change', () => setSampleSelected(sample, checkbox.checked));
+            const swatch = document.createElement('span');
+            swatch.className = 'swatch';
+            label.append(checkbox, swatch, document.createTextNode(sample));
+            list.append(label);
+        });
+    }
+    syncGenomeList();
+}
+
+function syncGenomeList() {
+    document.querySelectorAll('#genomeList input[type="checkbox"]').forEach(cb => {
+        cb.checked = view.selected.includes(cb.dataset.sample);
+        cb.nextSibling.style.background = cb.checked ? colorScale(cb.dataset.sample) : 'transparent';
+    });
+    const total = state.graph ? state.graph.samples.length : 0;
+    $('genomeCount').innerText = `${view.selected.length} of ${total} selected`;
+    $('samplePicker').innerText = view.selected.length ? `Highlight Genomes (${view.selected.length}) ▾` : "Highlight Genomes ▾";
+}
+
+function updateLegend() {
+    const legend = $('legend');
+    legend.replaceChildren();
+    legend.hidden = view.selected.length === 0 && !state.index;
+    view.selected.forEach(sample => {
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = colorScale(sample);
+        const remove = document.createElement('span');
+        remove.className = 'legend-remove';
+        remove.title = `Stop highlighting ${sample}`;
+        remove.innerText = '✕';
+        remove.addEventListener('click', () => setSampleSelected(sample, false));
+        item.append(swatch, document.createTextNode(sample), remove);
+        legend.append(item);
+    });
+    const note = document.createElement('div');
+    note.className = 'legend-note';
+    note.innerHTML = 'Dashed wire = reverse strand (−)<br>Dotted line = genome absent in the blocks between';
+    legend.append(note);
+}
+
+['legend', 'aboutPanel', 'blockPanel', 'alignPanel'].forEach(id => {
+    $(id).addEventListener('mousedown', e => e.stopPropagation());
+    $(id).addEventListener('wheel', e => e.stopPropagation());
+    $(id).addEventListener('dblclick', e => e.stopPropagation());
+});
+// side panels share the right side of the viewer: one at a time, and the genome list closes when one opens
+const SIDE_PANELS = ['aboutPanel', 'blockPanel', 'alignPanel'];
+function showOnly(id) {
+    SIDE_PANELS.forEach(p => { $(p).hidden = p !== id; });
+    $('genome-panel').hidden = true;
+}
+$('samplePicker').addEventListener('click', () => {
+    const panel = $('genome-panel');
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) $('genomeFilter').focus();
+});
+$('genomeFilter').addEventListener('input', renderGenomeList);
+$('genomeClear').addEventListener('click', () => { view.selected = []; syncGenomeList(); updateLegend(); updateHighlights(); });
+document.addEventListener('click', e => { if (!$('genome-picker').contains(e.target)) $('genome-panel').hidden = true; });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { $('genome-panel').hidden = true; ['aboutPanel', 'blockPanel'].forEach(id => { $(id).hidden = true; }); }
+});
+document.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.close) $(e.target.dataset.close).hidden = true; });
+
+// ---------------------------------------------------------------- about panel (provenance from the manifest)
+
+$('aboutButton').addEventListener('click', () => {
+    const panel = $('aboutPanel');
+    if (!panel.hidden) { panel.hidden = true; return; }
+    showOnly(null);
+    const g = state.graph, m = state.manifest;
+    const prov = Object.entries(g.provenance || {}).map(([k, v]) => `<dt>${escapeHtml(k.replace(/_/g, ' '))}</dt><dd>${escapeHtml(v)}</dd>`).join('');
+    const sources = g.gene_sources.map(s => {
+        const info = sourceInfo(s);
+        return `<li>${escapeHtml(info.label || s)}${info.origin ? `<br><span class="note">${escapeHtml(info.origin)}</span>` : ''}${(info.links || []).length ? `<br><span class="note">links to ${info.links.map(l => escapeHtml(l.label || l.url)).join(', ')}</span>` : ''}</li>`;
+    }).join('');
+    const coords = g.chromosomes.some(c => c.has_coords) ? 'available' : 'not available for this build';
+    panel.innerHTML = `<span class="close" data-close="aboutPanel">✕</span><h3>${escapeHtml(g.label)}</h3>
+        <dl><dt>species</dt><dd><i>${escapeHtml(g.species)}</i></dd><dt>reference</dt><dd>${escapeHtml(g.reference)}</dd>
+        <dt>genomes</dt><dd>${g.samples.length}</dd><dt>chromosomes</dt><dd>${g.chromosomes.map(c => c.name).join(', ')}</dd>
+        ${prov}
+        <dt>genome coords</dt><dd>${coords}</dd><dt>data built</dt><dd>${escapeHtml(g.built)} (viewer data ${escapeHtml(m.build_id)}, builder ${escapeHtml(m.builder_commit)})</dd></dl>
+        <h3 style="margin-top:10px;">Gene annotation</h3><ul style="margin:0; padding-left:18px;">${sources}</ul>`;
+    showOnly('aboutPanel');
+});
+
+// ---------------------------------------------------------------- block panel (all genomes of a segment, with coordinates)
+
+view.onBlockClick = async seg => {
+    const panel = $('blockPanel');
+    const { starts, ends } = state.index;
+    panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span><h3>Block ${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}</h3><div class="note">Loading…</div>`;
+    showOnly('blockPanel');
+    let det = { hash: null, coords: null };
+    try { det = await segmentDetails(seg); } catch (e) { console.warn(e); }
+    const hasCoords = !!det.coords;
+    const locOf = j => { const x = hasCoords ? det.coords[j] : null; return x ? `${x.chr}:${x.start}-${x.end}` : ''; };
+    const strandOf = j => (seg.strands ? seg.strands[j] : '+');
+    const rows = seg.samples.map((i, j) =>
+        `<tr><td>${escapeHtml(sampleName(i))}</td><td>${strandOf(j)}</td>${hasCoords ? `<td>${escapeHtml(locOf(j))}</td>` : ''}</tr>`).join('');
+    const tsv = [hasCoords ? 'genome\tstrand\tlocation' : 'genome\tstrand',
+        ...seg.samples.map((i, j) => [sampleName(i), strandOf(j), ...(hasCoords ? [locOf(j)] : [])].join('\t'))].join('\n');
+    panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span>
+        <h3>Block ${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}</h3>
+        <div class="note">hapID <code>${escapeHtml(det.hash || '?')}</code></div>
+        <div class="note">${seg.samples.length} genomes${hasCoords ? '' : ` · each genome's own coordinates are not available in this ${escapeHtml(state.graph.id)} build (reference coordinates above)`}</div>
+        <div class="row-actions"><button class="copy-btn" id="copyBlock">Copy table (TSV)</button>
+        <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button></div>
+        <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th>' : ''}</tr>${rows}</table>`;
+    $('copyBlock').addEventListener('click', () => navigator.clipboard.writeText(tsv).then(() => { $('copyBlock').innerText = 'Copied'; }));
+    $('highlightBlock').addEventListener('click', () => {
+        seg.samples.map(sampleName).forEach(s => { if (!view.selected.includes(s)) view.selected.push(s); });
+        syncGenomeList(); updateLegend(); updateHighlights();
+    });
+};
+
+// ---------------------------------------------------------------- alignments (align2graph / barleymap)
+
+// Report of the hits in the alignment panel (refreshed when a chromosome loads and places its hits)
+function alignReport() {
+    const hits = view.hits, report = [...(view.hitErrors || [])];
+    const missingGenomes = [...new Set(hits.filter(h => h.problemKind === 'genome').map(h => h.genome))];
+    if (missingGenomes.length) report.push(`Genomes not in ${escapeHtml(state.graph.id)}: ${missingGenomes.map(escapeHtml).join(', ')}`);
+    const noCoords = hits.filter(h => h.problemKind === 'coords');
+    hits.forEach(h => {
+        if (h.problemKind) return;
+        const where = h.genome ? `${h.chrom}@${h.genome}:${formatBp(h.start)}-${formatBp(h.end)}` : `${h.chrom}:${formatBp(h.start)}-${formatBp(h.end)}`;
+        const name = h.label && h.label !== h.genome ? `${escapeHtml(h.label)} ` : '';
+        if (h.cols) report.push(`✔ ${name}${escapeHtml(where)}: ${h.cols[1] - h.cols[0] + 1} block(s)`);
+        else if (h.problem) report.push(`✘ ${name}${escapeHtml(where)}: ${escapeHtml(h.problem)}`);
+        else report.push(`· ${name}${escapeHtml(where)}: on ${escapeHtml(h.graphChrom)} (open it to place)`);
+    });
+    if (noCoords.length) report.push(`✘ ${noCoords.length} hit${noCoords.length > 1 ? 's' : ''} in genome coordinates cannot be placed: this ${escapeHtml(state.graph.id)} build has no per-genome coordinates. Paste the align2graph output rows or reference (${escapeHtml(state.graph.reference)}) coordinates instead; the genomes are highlighted.`);
+    $('alignReport').innerHTML = report.join('<br>');
+}
+
+async function showAlignments(text, { fromUrl = false, moveTo = true } = {}) {
+    const { hits, highlight, errors } = parseAlignments(text);
+    view.hitErrors = errors.length ? [`Not understood: ${errors.map(escapeHtml).join('; ')}`] : [];
+    if (!hits.length) { $('alignReport').innerHTML = view.hitErrors.join('<br>') || 'Nothing to show.'; return; }
+    view.hits = hits;
+    highlight.filter(s => state.graph.samples.includes(s) && !view.selected.includes(s)).forEach(s => view.selected.push(s));
+    hits.filter(h => h.genome && !state.graph.samples.includes(h.genome) &&
+                     !state.graph.samples.some(s => s.toLowerCase() === h.genome.toLowerCase()))
+        .forEach(h => { h.problem = `genome ${h.genome} is not in ${state.graph.id}`; h.problemKind = 'genome'; });
+    const chromOk = hits.filter(h => !h.problemKind && state.graph.chromosomes.some(c => c.name === h.graphChrom));
+    if (moveTo && chromOk.length) await selectChromosome(chromOk[0].graphChrom, { fromUrl: true });
+    if (state.index) await Promise.all(hits.filter(h => !h.problemKind && h.graphChrom === state.chrom.name).map(resolveHit));
+    alignReport();
+    syncGenomeList(); updateLegend();
+    const first = hits.find(h => h.cols && state.chrom && h.graphChrom === state.chrom.name);
+    if (moveTo && first) await goToColumns(first.cols[0], first.cols[1]);
+    if (state.index) render(true);
+    if (!fromUrl) { const r = currentRegion(); updateURL({ start: r && r.start, end: r && r.end }); }
+}
+
+$('alignButton').addEventListener('click', () => { const open = $('alignPanel').hidden; showOnly(open ? 'alignPanel' : null); });
+$('alignShow').addEventListener('click', () => showAlignments($('alignInput').value).catch(err => showError(err.message)));
+$('alignClear').addEventListener('click', () => {
+    view.hits = []; $('alignReport').innerHTML = ''; drawHits();
+    const r = currentRegion(); updateURL({ start: r && r.start, end: r && r.end, replace: true });
+});
+$('alignLink').addEventListener('click', () => navigator.clipboard.writeText(window.location.href).then(() => { $('alignLink').innerText = 'Link copied'; setTimeout(() => { $('alignLink').innerText = 'Copy link'; }, 1500); }));
+
+// ---------------------------------------------------------------- start
+
+initView($('viewer'));
+loadManifest().then(manifest => {
+    const sel = $('graphSelect');
+    sel.replaceChildren(new Option("-- Select --", ""));
+    manifest.graphs.forEach(g => sel.add(new Option(g.label, g.id)));
+    $('version-tag').innerText = `v3.0 · data ${manifest.built}`;
+    setStatus("Select a graph to begin.");
+    return applyUrlState();
+}).catch(err => showError(`Could not start: ${err.message}`));

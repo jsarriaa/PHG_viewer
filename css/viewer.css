@@ -1,0 +1,169 @@
+:root {
+    /* Light Theme Variables */
+    --bg-color: #f4f6f8;
+    --text-color: #222222;
+    --toolbar-bg: #ffffff;
+    --toolbar-border: #dddddd;
+    --input-bg: #ffffff;
+    --input-border: #bbbbbb;
+    --input-text: #222222;
+    --status-bg: #e2e8f0;
+    --status-text: #333333;
+    --dim-text: #666666;
+    --ruler-line: #cccccc;
+
+    --primary-color: #006b5b;
+    --secondary-color: #c2185b;
+    --fwd-color: #1b5e20;
+    --rev-color: #b71c1c;
+
+    /* Darker pipes for light mode */
+    --pipe-fill: #d1d5db;
+    --pipe-hover: #9ca3af;
+
+    --tooltip-bg: rgba(255, 255, 255, 0.98);
+    --tooltip-border: #cccccc;
+    --tooltip-text: #222222;
+}
+
+[data-theme="dark"] {
+    /* Dark Theme Variables */
+    --bg-color: #121212;
+    --text-color: #ffffff;
+    --toolbar-bg: #1e1e1e;
+    --toolbar-border: #333333;
+    --input-bg: #333333;
+    --input-border: #555555;
+    --input-text: #ffffff;
+    --status-bg: #000000;
+    --status-text: #aaaaaa;
+    --dim-text: #aaaaaa;
+    --ruler-line: #555555;
+
+    --primary-color: #00ffcc;
+    --secondary-color: #ff66cc;
+    --fwd-color: #4CAF50;
+    --rev-color: #FF5252;
+
+    /* Lighter pipes for dark mode */
+    --pipe-fill: #2d3748;
+    --pipe-hover: #4a5568;
+
+    --tooltip-bg: rgba(0, 0, 0, 0.95);
+    --tooltip-border: #444444;
+    --tooltip-text: #ffffff;
+}
+
+body { font-family: sans-serif; margin: 0; background: var(--bg-color); color: var(--text-color); overflow: hidden; transition: background 0.3s, color 0.3s; display: flex; flex-direction: column; height: 100vh; }
+#toolbar { background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); z-index: 100; position: relative; padding: 10px 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0px 2px 5px rgba(0,0,0,0.05); transition: background 0.3s; }
+.row { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; row-gap: 8px; }
+
+#viewer {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+    cursor: grab;
+    transform: translateZ(0);
+}
+#viewer:active { cursor: grabbing; }
+#viewer svg { display: block; }
+
+select, input[type="number"], input[type="text"] { background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); padding: 5px; height: 32px; border-radius: 4px; outline: none; box-sizing: border-box; }
+select:disabled, input:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; }
+input[type="number"] { width: 120px; font-family: monospace; }
+input[type="text"] { width: 160px; font-family: monospace; }
+button { background: #3498db; color: white; border: none; padding: 6px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; height: 32px; transition: background 0.2s;}
+button:hover { background: #2980b9; }
+.theme-btn { background: var(--status-bg); color: var(--text-color); border: 1px solid var(--input-border); }
+.theme-btn:hover { background: var(--input-border); }
+
+#status { font-family: monospace; font-size: 13px; padding: 5px 10px; border-radius: 4px; background: var(--status-bg); color: var(--status-text); font-weight: bold; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#toolbar > .row:first-child { flex-wrap: nowrap; }
+#toolbar > .row:first-child > :not(#status) { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 900px) { #toolbar > .row:first-child { flex-wrap: wrap; } }
+.info-text { font-size: 13px; color: var(--dim-text); }
+
+/* Genome picker */
+#genome-picker { position: relative; margin-left: auto; }
+#genome-panel { position: absolute; right: 0; top: 38px; width: 260px; background: var(--toolbar-bg); border: 1px solid var(--toolbar-border); border-radius: 6px; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); padding: 8px; z-index: 200; display: flex; flex-direction: column; gap: 6px; }
+#genome-panel[hidden] { display: none; }
+#genome-panel input[type="text"] { width: 100%; }
+.panel-actions { display: flex; justify-content: space-between; align-items: center; }
+.panel-actions button { height: 26px; padding: 2px 10px; font-size: 12px; }
+#genomeList { max-height: 50vh; overflow-y: auto; font-size: 13px; }
+#genomeList label { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 3px; cursor: pointer; font-family: monospace; }
+#genomeList label:hover { background: var(--status-bg); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+/* Chromosome overview bar */
+#overview { display: flex; align-items: center; gap: 12px; padding: 5px 15px; background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); font-size: 12px; }
+#overview.empty { visibility: hidden; }
+#overview-track { position: relative; flex: 1; height: 14px; background: var(--pipe-fill); border-radius: 7px; cursor: pointer; touch-action: none; }
+#overview-window { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--primary-color); opacity: 0.6; border-radius: 7px; pointer-events: none; }
+#overview-label { font-family: monospace; color: var(--dim-text); white-space: nowrap; }
+
+/* Highlighted genomes legend */
+#legend { position: absolute; left: 12px; bottom: 12px; background: var(--tooltip-bg); border: 1px solid var(--tooltip-border); border-radius: 6px; padding: 8px 10px; font-size: 12px; max-height: 40%; overflow-y: auto; z-index: 5; cursor: default; }
+#legend[hidden] { display: none; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-family: monospace; padding: 1px 0; }
+.legend-remove { cursor: pointer; color: var(--dim-text); margin-left: auto; padding-left: 10px; }
+.legend-remove:hover { color: var(--rev-color); }
+.legend-note { color: var(--dim-text); margin-top: 4px; }
+
+.ruler-line { stroke: var(--ruler-line); stroke-width: 1px; stroke-dasharray: 4,4; }
+.ruler-text { fill: #f39c12; font-size: 13px; text-anchor: middle; font-family: monospace; font-weight: bold; }
+
+/* Annotations - Increased font size for legibility */
+.anno-text { fill: var(--primary-color); font-size: 15px; text-anchor: middle; font-weight: bold; transition: fill 0.2s, opacity 0.2s; }
+.anno-text.linked-anno { cursor: pointer; }
+.anno-text.linked-anno:hover { text-decoration: underline; opacity: 0.7; }
+.panbart-text { fill: var(--secondary-color); font-size: 15px; text-anchor: middle; font-weight: bold; cursor: pointer; transition: fill 0.2s, opacity 0.2s; }
+.panbart-text:hover { text-decoration: underline; opacity: 0.7; }
+
+/* Connectors and Pipes */
+.transition-ribbon { fill: var(--pipe-fill); cursor: pointer; transition: fill 0.2s; }
+.base-pipe { fill: var(--pipe-fill); transition: fill 0.2s; }
+
+#tooltip { position: absolute; background: var(--tooltip-bg); padding: 12px; border-radius: 8px; border: 1px solid var(--tooltip-border); color: var(--tooltip-text); font-size: 13px; max-width: 400px; display: none; pointer-events: none; z-index: 10; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); line-height: 1.4; transition: background 0.3s, color 0.3s; }
+
+#version-tag { position: fixed; bottom: 10px; right: 15px; background: var(--tooltip-bg); padding: 5px 10px; border-radius: 4px; font-family: monospace; font-size: 11px; color: var(--dim-text); border: 1px solid var(--tooltip-border); z-index: 1000; pointer-events: none; }
+
+/* ---- v3 additions ---- */
+.gene-text { font-size: 15px; text-anchor: middle; font-weight: bold; transition: opacity 0.2s; }
+.gene-text.linked { cursor: pointer; }
+.gene-text.linked:hover { text-decoration: underline; opacity: 0.7; }
+
+.placeholder-pipe { fill: none; stroke: var(--dim-text); stroke-width: 1.2px; stroke-dasharray: 3,3; }
+.placeholder-ribbon { fill: var(--pipe-fill); opacity: 0.35; }
+
+/* genome absent in the blocks between (presence/absence variation) */
+
+/* alignment hits from align2graph / barleymap */
+.hit-box { fill: none; stroke: #f39c12; stroke-width: 3px; }
+.hit-label { fill: #f39c12; font-size: 13px; font-family: monospace; font-weight: bold; }
+
+.loading-text { fill: var(--dim-text); font-size: 14px; font-family: monospace; }
+
+/* gene search results */
+#gene-search-box { position: relative; display: flex; gap: 10px; align-items: center; }
+#geneResults { position: absolute; top: 36px; left: 0; min-width: 320px; max-height: 50vh; overflow-y: auto; background: var(--toolbar-bg); border: 1px solid var(--toolbar-border); border-radius: 6px; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); z-index: 200; font-size: 13px; }
+#geneResults[hidden] { display: none; }
+#geneResults div { padding: 4px 8px; cursor: pointer; font-family: monospace; white-space: nowrap; }
+#geneResults div:hover, #geneResults div.active { background: var(--status-bg); }
+#geneResults .src { color: var(--dim-text); font-size: 11px; margin-left: 6px; }
+
+/* side panels: about, block details, alignment input */
+.side-panel { position: absolute; right: 12px; top: 12px; width: 420px; max-height: calc(100% - 24px); overflow-y: auto; background: var(--tooltip-bg); border: 1px solid var(--tooltip-border); border-radius: 8px; padding: 12px 14px; font-size: 13px; z-index: 20; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); cursor: default; }
+.side-panel[hidden] { display: none; }
+.side-panel h3 { margin: 0 0 8px 0; font-size: 15px; color: var(--primary-color); }
+.side-panel .close { float: right; cursor: pointer; color: var(--dim-text); font-size: 16px; }
+.side-panel table { border-collapse: collapse; width: 100%; font-family: monospace; font-size: 12px; }
+.side-panel td, .side-panel th { padding: 2px 6px; border-bottom: 1px solid var(--toolbar-border); text-align: left; vertical-align: top; }
+.side-panel textarea { width: 100%; height: 140px; box-sizing: border-box; font-family: monospace; font-size: 12px; background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); border-radius: 4px; }
+.side-panel .row-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.side-panel .note { color: var(--dim-text); font-size: 12px; margin-top: 6px; }
+.side-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
+.side-panel dt { color: var(--dim-text); }
+.side-panel dd { margin: 0; }
+.copy-btn { height: 22px; padding: 0 8px; font-size: 11px; }
