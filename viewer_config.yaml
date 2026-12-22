@@ -1,0 +1,125 @@
+# Configuration of the pangenome graph viewer.
+# Edit this file, then rebuild the data with:
+#   python3 build_viewer_data.py --config viewer_config.yaml [--graph Pan76]
+# The build writes data/manifest.json (read by the browser) and data/<graph>/...
+
+settings:
+  out_dir: data
+  tile_size: 1000            # graph blocks per data tile (smaller tiles load faster, more files)
+  warn_file_mb: 50           # GitHub warns about files above 50 MB
+  max_file_mb: 95            # and rejects files above 100 MB: the build stops above this
+  warn_total_mb: 900         # GitHub Pages sites are limited to 1 GB
+  # 1-bp placeholder hapIDs (blocks AnchorWave could not align): drop (genome counted as absent there),
+  # merge (one segment per block) or keep (as PHG stores them)
+  placeholders: drop
+
+# Gene annotation sources. Each graph lists the ones it uses.
+# format:
+#   tsv      columns: name, chrom, start, end, strand (1-based, inclusive); extra columns ignored;
+#            chromosome names like chr1H_LR890096.1 are cut at the first "_"
+#   gff      gene features (type "gene"), name from ID= (or Name=)
+# links (optional): external pages of a gene. Click opens the first, shift+click the second.
+#   url          page url with {id}
+#   id_regex / id_replace   rewrite the gene name before it goes into the url (Python regex, \1 for groups)
+#   resolve      look the id up first (the site must allow cross-site requests):
+#                  url {id}, field: key of the first JSON record holding the new id, strip: regex removed from it
+#   check_url    url that returns HTTP 200 for a known id (for pages built by JavaScript); used by check_links.py
+#   verify       true: the viewer requests check_url before opening the page and skips the link if the id is
+#                unknown (the site must allow cross-site requests)
+#   error_text   text of the page a site returns with HTTP 200 when the id is unknown; used by check_links.py
+annotations:
+  pgsb_morexv3:
+    label: MorexV3 genes (PGSB HC+LC)
+    # shown when no link has the gene; HC genes are on both sites, about half of the LC genes are on PanBarLex
+    missing_note: LC genes are not in Ensembl Plants, and about half of them are not in the PanBarLex liftover
+    format: tsv
+    path: sources/pgsb_genes.tsv
+    origin: barleymap datasets pgsb_HC.morexv3 + pgsb_LC.morexv3 (MorexV3 r3 annotation)
+    color: primary
+    links:
+      # PanBarLex uses its own pangenome IDs (HORVU.MOREX.PROJ.*): MorexV3 r3 IDs are lifted over on click
+      - label: PanBarLex
+        url: https://panbarlex.ipk-gatersleben.de/#gene/{id}
+        resolve:
+          url: https://panbarlex.ipk-gatersleben.de/morex_v3_liftover/{id}.1
+          field: subject
+          strip: '\.\d+$'
+        check_url: https://panbarlex.ipk-gatersleben.de/genes/{id}
+      - label: Ensembl Plants
+        url: https://plants.ensembl.org/Hordeum_vulgare/Gene/Summary?g={id}
+        check_url: https://rest.ensembl.org/lookup/id/{id}?content-type=application/json
+        verify: true
+  panbart20:
+    label: PanBaRT20 transcripts (graph coordinates by align2graph)
+    format: tsv
+    path: sources/panbart_graph.tsv
+    origin: PanBaRT20 transcripts mapped to the Pan20 graph with align2graph (panbart_anno.tsv)
+    color: secondary
+    links:
+      # the portal has gene pages only (PanBaRT20_chr1HG00001), not transcripts (.1)
+      - label: PanBaRT20 portal
+        url: https://ics.hutton.ac.uk/panbart20/gene.cgi?seq_name={id}&dataset=PanBart20
+        id_regex: '^(.+)\.\d+$'
+        id_replace: '\1'
+        error_text: There are no genes in the database
+  iw143_projected:
+    label: IW143 genes (projected PGSB annotation)
+    format: gff
+    path: /scratch/UniBologna/Wheat30_mmap_pro/data/IW143.gff
+    origin: lpTriDicc.IW143.WGGB.1.0.projected.gff (UniBologna Assembly_frozen)
+    color: primary
+
+graphs:
+  - id: Pan76_mmap_pro
+    aliases: [Pan76]        # older links (?region=Pan76/...) open this graph
+    label: Pan76 (Barley, AnchorWave proali)
+    species: Hordeum vulgare
+    reference: MorexV3
+    source:
+      type: phg
+      hapidranges: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/hapIDranges.tsv
+      ref_ranges: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/ref_ranges.bed
+      hvcf_bed_dir: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/vcf_dbs/hvcf_files
+    annotations: [pgsb_morexv3, panbart20]
+    provenance:
+      pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
+      aligner: AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)
+      ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)
+      phg_version: "2.5.15"
+      built: 2026-12-22
+
+  # Same reference ranges as Pan76_mmap_pro, so the two graphs share block coordinates and genes.
+  # Uncomment once the 75 genoAli alignments, load-vcf, hvcf beds and hapIDranges are done.
+  # - id: Pan76_gmap_geno
+  #   label: Pan76 (Barley, AnchorWave genoAli)
+  #   species: Hordeum vulgare
+  #   reference: MorexV3
+  #   source:
+  #     type: phg
+  #     hapidranges: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/output/hapIDranges.tsv
+  #     ref_ranges: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/output/ref_ranges.bed
+  #     hvcf_bed_dir: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/vcf_dbs/hvcf_files
+  #   annotations: [pgsb_morexv3, panbart20]
+  #   provenance:
+  #     pangenome: 76 barley genomes (MorexV3 reference + 75 assemblies)
+  #     aligner: AnchorWave genoAli -IV with GMAP CDS anchors (-ar reference SAM)
+  #     ranges: MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)
+  #     phg_version: "2.5"
+  #     built: YYYY-MM-DD
+
+  - id: Wheat30
+    label: Wheat30 (Tetraploid wheat)
+    species: Triticum turgidum
+    reference: IW143
+    source:
+      type: phg
+      hapidranges: /scratch/UniBologna/Wheat30_mmap_pro/output/hapIDranges.tsv
+      ref_ranges: /scratch/UniBologna/Wheat30_mmap_pro/output/ref_ranges.bed
+      hvcf_bed_dir: /scratch/UniBologna/Wheat30_mmap_pro/vcf_dbs/hvcf_files
+    annotations: [iw143_projected]
+    provenance:
+      pangenome: 30 tetraploid wheat genomes
+      aligner: AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)
+      ranges: IW143 projected GFF, gene boundaries (phg create-ranges --boundary gene)
+      phg_version: "2.5"
+      built: 2026-10-07

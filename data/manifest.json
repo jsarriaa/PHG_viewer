@@ -1,0 +1,622 @@
+{
+ "build_id": "20261222120215",
+ "built": "2026-12-22 12:02",
+ "builder_commit": "015c56f",
+ "settings": {
+  "tile_size": 1000
+ },
+ "annotations": {
+  "pgsb_morexv3": {
+   "label": "MorexV3 genes (PGSB HC+LC)",
+   "color": "primary",
+   "origin": "barleymap datasets pgsb_HC.morexv3 + pgsb_LC.morexv3 (MorexV3 r3 annotation)",
+   "missing_note": "LC genes are not in Ensembl Plants, and about half of them are not in the PanBarLex liftover",
+   "links": [
+    {
+     "label": "PanBarLex",
+     "url": "https://panbarlex.ipk-gatersleben.de/#gene/{id}",
+     "resolve": {
+      "url": "https://panbarlex.ipk-gatersleben.de/morex_v3_liftover/{id}.1",
+      "field": "subject",
+      "strip": "\\.\\d+$"
+     },
+     "check_url": "https://panbarlex.ipk-gatersleben.de/genes/{id}"
+    },
+    {
+     "label": "Ensembl Plants",
+     "url": "https://plants.ensembl.org/Hordeum_vulgare/Gene/Summary?g={id}",
+     "check_url": "https://rest.ensembl.org/lookup/id/{id}?content-type=application/json",
+     "verify": true
+    }
+   ]
+  },
+  "panbart20": {
+   "label": "PanBaRT20 transcripts (graph coordinates by align2graph)",
+   "color": "secondary",
+   "origin": "PanBaRT20 transcripts mapped to the Pan20 graph with align2graph (panbart_anno.tsv)",
+   "links": [
+    {
+     "label": "PanBaRT20 portal",
+     "url": "https://ics.hutton.ac.uk/panbart20/gene.cgi?seq_name={id}&dataset=PanBart20",
+     "id_regex": "^(.+)\\.\\d+$",
+     "id_replace": "\\1",
+     "error_text": "There are no genes in the database"
+    }
+   ]
+  },
+  "iw143_projected": {
+   "label": "IW143 genes (projected PGSB annotation)",
+   "color": "primary",
+   "origin": "lpTriDicc.IW143.WGGB.1.0.projected.gff (UniBologna Assembly_frozen)"
+  },
+  "ranges": {
+   "label": "Genes named in the graph ranges",
+   "color": "primary"
+  }
+ },
+ "graphs": [
+  {
+   "id": "Pan76_mmap_pro",
+   "aliases": [
+    "Pan76"
+   ],
+   "label": "Pan76 (Barley, AnchorWave proali)",
+   "species": "Hordeum vulgare",
+   "reference": "MorexV3",
+   "samples": [
+    "10TJ18",
+    "Aizu6",
+    "Akashinriki",
+    "Barke",
+    "Bonus",
+    "Bowman",
+    "Chikurin_Ibaraki",
+    "FT11",
+    "FT144",
+    "FT262",
+    "FT286",
+    "FT333",
+    "FT628",
+    "FT67",
+    "FT880",
+    "Foma",
+    "Golden_Melon",
+    "Golden_Promise",
+    "HID055",
+    "HID101",
+    "HID249",
+    "HID357",
+    "HID380",
+    "HOR_10096",
+    "HOR_10350",
+    "HOR_10892",
+    "HOR_1168",
+    "HOR_12184",
+    "HOR_12541",
+    "HOR_13594",
+    "HOR_13663",
+    "HOR_13821",
+    "HOR_13942",
+    "HOR_14061",
+    "HOR_14121",
+    "HOR_14273",
+    "HOR_1702",
+    "HOR_18321",
+    "HOR_19184",
+    "HOR_21256",
+    "HOR_21322",
+    "HOR_21595",
+    "HOR_21599",
+    "HOR_2180",
+    "HOR_2779",
+    "HOR_2830",
+    "HOR_3081",
+    "HOR_3365",
+    "HOR_3474",
+    "HOR_4224",
+    "HOR_495",
+    "HOR_6220",
+    "HOR_7172",
+    "HOR_7385",
+    "HOR_7552",
+    "HOR_8117",
+    "HOR_8148",
+    "HOR_9043",
+    "HOR_9972",
+    "Hockett",
+    "Igri",
+    "Maximus",
+    "MorexV3",
+    "OUN333",
+    "RGT_Planet",
+    "WBDC_078",
+    "WBDC_103",
+    "WBDC_133",
+    "WBDC_184",
+    "WBDC_199",
+    "WBDC_207",
+    "WBDC_237",
+    "WBDC_348",
+    "WBDC_349",
+    "ZDM01467",
+    "ZDM02064"
+   ],
+   "chromosomes": [
+    {
+     "name": "chr1H",
+     "n_blocks": 8143,
+     "n_tiles": 9,
+     "has_coords": true,
+     "start": 1,
+     "end": 516505932,
+     "stats": {
+      "blocks": 8143,
+      "segments": 366307,
+      "placements": 610424,
+      "placeholder_placements": 28541,
+      "placeholders": "drop",
+      "placeholder_pct": 4.68,
+      "bridges": 14013,
+      "start": 1,
+      "end": 516505932
+     }
+    },
+    {
+     "name": "chr2H",
+     "n_blocks": 10641,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 665585731,
+     "stats": {
+      "blocks": 10641,
+      "segments": 492538,
+      "placements": 807746,
+      "placeholder_placements": 39089,
+      "placeholders": "drop",
+      "placeholder_pct": 4.84,
+      "bridges": 21502,
+      "start": 1,
+      "end": 665585731
+     }
+    },
+    {
+     "name": "chr3H",
+     "n_blocks": 9897,
+     "n_tiles": 10,
+     "has_coords": true,
+     "start": 1,
+     "end": 621516506,
+     "stats": {
+      "blocks": 9897,
+      "segments": 452830,
+      "placements": 750318,
+      "placeholder_placements": 32814,
+      "placeholders": "drop",
+      "placeholder_pct": 4.37,
+      "bridges": 17910,
+      "start": 1,
+      "end": 621516506
+     }
+    },
+    {
+     "name": "chr4H",
+     "n_blocks": 7529,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 610333535,
+     "stats": {
+      "blocks": 7529,
+      "segments": 345115,
+      "placements": 569622,
+      "placeholder_placements": 19513,
+      "placeholders": "drop",
+      "placeholder_pct": 3.43,
+      "bridges": 10818,
+      "start": 1,
+      "end": 610333535
+     }
+    },
+    {
+     "name": "chr5H",
+     "n_blocks": 10134,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 588218686,
+     "stats": {
+      "blocks": 10134,
+      "segments": 462735,
+      "placements": 768535,
+      "placeholder_placements": 37711,
+      "placeholders": "drop",
+      "placeholder_pct": 4.91,
+      "bridges": 18844,
+      "start": 1,
+      "end": 588218686
+     }
+    },
+    {
+     "name": "chr6H",
+     "n_blocks": 7857,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 561794515,
+     "stats": {
+      "blocks": 7857,
+      "segments": 364154,
+      "placements": 591188,
+      "placeholder_placements": 28035,
+      "placeholders": "drop",
+      "placeholder_pct": 4.74,
+      "bridges": 15321,
+      "start": 1,
+      "end": 561794515
+     }
+    },
+    {
+     "name": "chr7H",
+     "n_blocks": 10085,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 632540561,
+     "stats": {
+      "blocks": 10085,
+      "segments": 462191,
+      "placements": 764649,
+      "placeholder_placements": 44367,
+      "placeholders": "drop",
+      "placeholder_pct": 5.8,
+      "bridges": 21827,
+      "start": 1,
+      "end": 632540561
+     }
+    }
+   ],
+   "genes": "Pan76_mmap_pro/genes.json.gz",
+   "gene_sources": [
+    "pgsb_morexv3",
+    "panbart20",
+    "ranges"
+   ],
+   "provenance": {
+    "pangenome": "76 barley genomes (MorexV3 reference + 75 assemblies)",
+    "aligner": "AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)",
+    "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges, same as Pan20)",
+    "phg_version": "2.5.15",
+    "built": "2026-12-22"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 4.73
+   },
+   "built": "2026-12-22 12:02"
+  },
+  {
+   "id": "Wheat30",
+   "label": "Wheat30 (Tetraploid wheat)",
+   "species": "Triticum turgidum",
+   "reference": "IW143",
+   "samples": [
+    "54EP1",
+    "98EP2",
+    "AUS28244",
+    "AltarC84",
+    "DIC071",
+    "Haurani",
+    "IW143",
+    "KS12D03",
+    "Kyperrounda",
+    "LD264",
+    "Langdon",
+    "Lucanica",
+    "MG5323",
+    "PI272527",
+    "PI355454",
+    "PI428018",
+    "PI487260",
+    "PI487264",
+    "SenatoreCappelli",
+    "Svevo",
+    "TA1045",
+    "TA11232",
+    "TTD140",
+    "Zavitan",
+    "belagatchv1",
+    "blackcartv1",
+    "ethemmerv1",
+    "karav1",
+    "turanicumv1",
+    "yabadv1"
+   ],
+   "chromosomes": [
+    {
+     "name": "chr1A",
+     "n_blocks": 12904,
+     "n_tiles": 13,
+     "has_coords": true,
+     "start": 1,
+     "end": 601678304,
+     "stats": {
+      "blocks": 12904,
+      "segments": 245569,
+      "placements": 384364,
+      "placeholder_placements": 23446,
+      "placeholders": "drop",
+      "placeholder_pct": 6.1,
+      "bridges": 9935,
+      "start": 1,
+      "end": 601678304
+     }
+    },
+    {
+     "name": "chr1B",
+     "n_blocks": 13891,
+     "n_tiles": 14,
+     "has_coords": true,
+     "start": 1,
+     "end": 719973257,
+     "stats": {
+      "blocks": 13891,
+      "segments": 260132,
+      "placements": 408269,
+      "placeholder_placements": 39876,
+      "placeholders": "drop",
+      "placeholder_pct": 9.77,
+      "bridges": 15287,
+      "start": 1,
+      "end": 719973257
+     }
+    },
+    {
+     "name": "chr2A",
+     "n_blocks": 17581,
+     "n_tiles": 18,
+     "has_coords": true,
+     "start": 1,
+     "end": 809530207,
+     "stats": {
+      "blocks": 17581,
+      "segments": 325345,
+      "placements": 523415,
+      "placeholder_placements": 35551,
+      "placeholders": "drop",
+      "placeholder_pct": 6.79,
+      "bridges": 12883,
+      "start": 1,
+      "end": 809530207
+     }
+    },
+    {
+     "name": "chr2B",
+     "n_blocks": 18235,
+     "n_tiles": 19,
+     "has_coords": true,
+     "start": 1,
+     "end": 831165213,
+     "stats": {
+      "blocks": 18235,
+      "segments": 339700,
+      "placements": 540532,
+      "placeholder_placements": 53817,
+      "placeholders": "drop",
+      "placeholder_pct": 9.96,
+      "bridges": 19159,
+      "start": 1,
+      "end": 831165213
+     }
+    },
+    {
+     "name": "chr3A",
+     "n_blocks": 15955,
+     "n_tiles": 16,
+     "has_coords": true,
+     "start": 1,
+     "end": 768777565,
+     "stats": {
+      "blocks": 15955,
+      "segments": 296842,
+      "placements": 476613,
+      "placeholder_placements": 25339,
+      "placeholders": "drop",
+      "placeholder_pct": 5.32,
+      "bridges": 11137,
+      "start": 1,
+      "end": 768777565
+     }
+    },
+    {
+     "name": "chr3B",
+     "n_blocks": 17715,
+     "n_tiles": 18,
+     "has_coords": true,
+     "start": 1,
+     "end": 873067579,
+     "stats": {
+      "blocks": 17715,
+      "segments": 334982,
+      "placements": 528516,
+      "placeholder_placements": 45771,
+      "placeholders": "drop",
+      "placeholder_pct": 8.66,
+      "bridges": 18096,
+      "start": 1,
+      "end": 873067579
+     }
+    },
+    {
+     "name": "chr4A",
+     "n_blocks": 14859,
+     "n_tiles": 15,
+     "has_coords": true,
+     "start": 1,
+     "end": 768369063,
+     "stats": {
+      "blocks": 14859,
+      "segments": 268781,
+      "placements": 440832,
+      "placeholder_placements": 40637,
+      "placeholders": "drop",
+      "placeholder_pct": 9.22,
+      "bridges": 13264,
+      "start": 1,
+      "end": 768369063
+     }
+    },
+    {
+     "name": "chr4B",
+     "n_blocks": 11939,
+     "n_tiles": 12,
+     "has_coords": true,
+     "start": 1,
+     "end": 714179155,
+     "stats": {
+      "blocks": 11939,
+      "segments": 220614,
+      "placements": 350443,
+      "placeholder_placements": 20825,
+      "placeholders": "drop",
+      "placeholder_pct": 5.94,
+      "bridges": 9420,
+      "start": 1,
+      "end": 714179155
+     }
+    },
+    {
+     "name": "chr5A",
+     "n_blocks": 16016,
+     "n_tiles": 17,
+     "has_coords": true,
+     "start": 1,
+     "end": 719790467,
+     "stats": {
+      "blocks": 16016,
+      "segments": 303993,
+      "placements": 478334,
+      "placeholder_placements": 19512,
+      "placeholders": "drop",
+      "placeholder_pct": 4.08,
+      "bridges": 8712,
+      "start": 1,
+      "end": 719790467
+     }
+    },
+    {
+     "name": "chr5B",
+     "n_blocks": 17108,
+     "n_tiles": 18,
+     "has_coords": true,
+     "start": 1,
+     "end": 745792161,
+     "stats": {
+      "blocks": 17108,
+      "segments": 316147,
+      "placements": 505997,
+      "placeholder_placements": 36272,
+      "placeholders": "drop",
+      "placeholder_pct": 7.17,
+      "bridges": 14778,
+      "start": 1,
+      "end": 745792161
+     }
+    },
+    {
+     "name": "chr6A",
+     "n_blocks": 12433,
+     "n_tiles": 13,
+     "has_coords": true,
+     "start": 1,
+     "end": 624145627,
+     "stats": {
+      "blocks": 12433,
+      "segments": 235643,
+      "placements": 369959,
+      "placeholder_placements": 19209,
+      "placeholders": "drop",
+      "placeholder_pct": 5.19,
+      "bridges": 8713,
+      "start": 1,
+      "end": 624145627
+     }
+    },
+    {
+     "name": "chr6B",
+     "n_blocks": 14386,
+     "n_tiles": 15,
+     "has_coords": true,
+     "start": 1,
+     "end": 754146976,
+     "stats": {
+      "blocks": 14386,
+      "segments": 266078,
+      "placements": 419705,
+      "placeholder_placements": 36895,
+      "placeholders": "drop",
+      "placeholder_pct": 8.79,
+      "bridges": 14857,
+      "start": 1,
+      "end": 754146976
+     }
+    },
+    {
+     "name": "chr7A",
+     "n_blocks": 15964,
+     "n_tiles": 16,
+     "has_coords": true,
+     "start": 1,
+     "end": 754933699,
+     "stats": {
+      "blocks": 15964,
+      "segments": 301335,
+      "placements": 472498,
+      "placeholder_placements": 36444,
+      "placeholders": "drop",
+      "placeholder_pct": 7.71,
+      "bridges": 14898,
+      "start": 1,
+      "end": 754933699
+     }
+    },
+    {
+     "name": "chr7B",
+     "n_blocks": 15297,
+     "n_tiles": 16,
+     "has_coords": true,
+     "start": 1,
+     "end": 785300234,
+     "stats": {
+      "blocks": 15297,
+      "segments": 281716,
+      "placements": 443313,
+      "placeholder_placements": 39525,
+      "placeholders": "drop",
+      "placeholder_pct": 8.92,
+      "bridges": 15077,
+      "start": 1,
+      "end": 785300234
+     }
+    }
+   ],
+   "genes": "Wheat30/genes.json.gz",
+   "gene_sources": [
+    "iw143_projected",
+    "ranges"
+   ],
+   "provenance": {
+    "pangenome": "30 tetraploid wheat genomes",
+    "aligner": "AnchorWave proali (phg align-assemblies, minimap2 CDS anchors)",
+    "ranges": "IW143 projected GFF, gene boundaries (phg create-ranges --boundary gene)",
+    "phg_version": "2.5",
+    "built": "2026-10-07"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 7.46
+   },
+   "built": "2026-12-22 11:35"
+  }
+ ]
+}
