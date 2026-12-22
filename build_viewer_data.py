@@ -505,6 +505,7 @@ def refresh_manifest(manifest_path, conf, annotations):
         manifest = json.load(f)
     manifest["annotations"] = annotations_for_manifest(annotations)
     manifest["sequence_service"] = conf.get("sequence_service") or None
+    manifest.setdefault("settings", {})["preview_max_kb"] = conf.get("settings", {}).get("preview_max_kb", 10)
     by_id = {g["id"]: g for g in conf["graphs"]}
     for g in manifest["graphs"]:
         c = by_id.get(g["id"])
@@ -513,6 +514,8 @@ def refresh_manifest(manifest_path, conf, annotations):
             g["aliases"] = c.get("aliases", [])
             g["species"] = c.get("species", "")
             g["provenance"] = {k: str(v) for k, v in c.get("provenance", {}).items()}
+            g["reference_paper"] = c.get("reference_paper")
+            g["data_sources"] = c.get("data_sources", [])
     manifest["build_id"] = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     with open(manifest_path, "w") as f:
         json.dump(manifest, f, indent=1, ensure_ascii=False)
@@ -631,6 +634,8 @@ def main():
             "genes": f"{gid}/genes.json.gz",
             "gene_sources": genes["sources"],
             "provenance": {k: str(v) for k, v in graph.get("provenance", {}).items()},
+            "reference_paper": graph.get("reference_paper"),
+            "data_sources": graph.get("data_sources", []),
             "source_type": src["type"],
             "stats": {"placeholder_pct": round(100 * tot["placeholder_placements"] / max(1, tot["placements"]), 2)},
             "built": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -645,7 +650,8 @@ def main():
             "build_id": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
             "built": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "builder_commit": commit,
-            "settings": {"tile_size": settings.get("tile_size", 1000)},
+            "settings": {"tile_size": settings.get("tile_size", 1000),
+                         "preview_max_kb": settings.get("preview_max_kb", 10)},
             "annotations": ann_out,
             "sequence_service": conf.get("sequence_service") or None,
             "graphs": graphs_out,

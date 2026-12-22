@@ -4,7 +4,6 @@
 // work-in-progress notice, and Copy and Download stay disabled.
 import { state } from './data.js';
 
-export const PREVIEW_MAX_BP = 1_000_000;   // larger sequences: no preview, download only
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
@@ -13,14 +12,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // records: [{genome, chr, start, end, strand}] in the genome's own 1-based coordinates
 export function openFasta(records, { title, block, hash }) {
     const total = records.reduce((s, r) => s + (r.end - r.start + 1), 0);
+    const maxKb = (state.manifest.settings || {}).preview_max_kb || 10;    // larger: no preview, download only
     $('seqTitle').textContent = title;
     const list = records.map(r => `${esc(r.genome)}  ${esc(r.chr)}:${fmt(r.start)}-${fmt(r.end)}(${esc(r.strand)})  ${fmt(r.end - r.start + 1)} bp`);
     $('seqInfo').innerHTML = `${records.length} sequence${records.length > 1 ? 's' : ''}, ${fmt(total)} bp in total` +
         ` · block ${esc(block)}${hash ? ` · hapID <code>${esc(hash)}</code>` : ''}` +
         `<div class="seq-list">${list.join('<br>')}</div>`;
     const parts = [];
-    if (total > PREVIEW_MAX_BP)
-        parts.push(`<div class="warn">The sequence is larger than 1 MB (${fmt(total)} bp): the preview is not available. Use Download.</div>`);
+    if (total > maxKb * 1000)
+        parts.push(`<div class="warn">The sequence is larger than ${fmt(maxKb)} kb (${fmt(total)} bp): the preview is not available. Use Download.</div>`);
     if (!state.manifest.sequence_service)
         parts.push(`<div class="wip"><strong>Work in progress.</strong> The sequences will come from barleygraph, where this viewer is being integrated. Copy and Download will work once that is ready.</div>`);
     $('seqBody').innerHTML = parts.join('');

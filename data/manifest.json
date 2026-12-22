@@ -1,9 +1,10 @@
 {
- "build_id": "20261222131501",
- "built": "2026-12-22 12:02",
- "builder_commit": "015c56f",
+ "build_id": "20261222133736",
+ "built": "2026-12-22 13:27",
+ "builder_commit": "d9aa9d0",
  "settings": {
-  "tile_size": 1000
+  "tile_size": 1000,
+  "preview_max_kb": 10
  },
  "annotations": {
   "pgsb_morexv3": {
@@ -54,6 +55,7 @@
    "color": "primary"
   }
  },
+ "sequence_service": null,
  "graphs": [
   {
    "id": "Pan76_mmap_pro",
@@ -293,7 +295,405 @@
    "stats": {
     "placeholder_pct": 4.73
    },
-   "built": "2026-12-22 12:02"
+   "built": "2026-12-22 12:02",
+   "reference_paper": {
+    "text": "bioRxiv preprint (2026)",
+    "url": "https://doi.org/10.64898/2026.08.06.741139"
+   },
+   "data_sources": [
+    {
+     "label": "Assemblies (FASTA, ENA accessions in the supplementary tables of the article)",
+     "url": "https://doi.org/10.64898/2026.08.06.741139"
+    },
+    {
+     "label": "MorexV3 GFF (IPK)",
+     "url": "https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD"
+    }
+   ]
+  },
+  {
+   "id": "Pan20_mmap_pro",
+   "aliases": [],
+   "label": "Pan20 (Barley, mmap_proali)",
+   "species": "Hordeum vulgare",
+   "reference": "MorexV3",
+   "samples": [
+    "Akashinriki",
+    "B1K-04-12",
+    "Barke",
+    "Chiba",
+    "Du_Li_Huang",
+    "GoldenPromise",
+    "HOR_10350",
+    "HOR_13821",
+    "HOR_13942",
+    "HOR_21599",
+    "HOR_3081",
+    "HOR_3365",
+    "HOR_7552",
+    "HOR_8148",
+    "HOR_9043",
+    "Hockett",
+    "Igri",
+    "MorexV3",
+    "OUN333",
+    "Planet"
+   ],
+   "chromosomes": [
+    {
+     "name": "chr1H",
+     "n_blocks": 8143,
+     "n_tiles": 9,
+     "has_coords": true,
+     "start": 1,
+     "end": 516505932,
+     "stats": {
+      "blocks": 8143,
+      "segments": 98917,
+      "placements": 160727,
+      "placeholder_placements": 6601,
+      "placeholders": "drop",
+      "placeholder_pct": 4.11,
+      "bridges": 3193,
+      "start": 1,
+      "end": 516505932
+     }
+    },
+    {
+     "name": "chr2H",
+     "n_blocks": 10641,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 665585731,
+     "stats": {
+      "blocks": 10641,
+      "segments": 137333,
+      "placements": 212470,
+      "placeholder_placements": 9577,
+      "placeholders": "drop",
+      "placeholder_pct": 4.51,
+      "bridges": 5158,
+      "start": 1,
+      "end": 665585731
+     }
+    },
+    {
+     "name": "chr3H",
+     "n_blocks": 9897,
+     "n_tiles": 10,
+     "has_coords": true,
+     "start": 1,
+     "end": 621516506,
+     "stats": {
+      "blocks": 9897,
+      "segments": 122862,
+      "placements": 197244,
+      "placeholder_placements": 7698,
+      "placeholders": "drop",
+      "placeholder_pct": 3.9,
+      "bridges": 4205,
+      "start": 1,
+      "end": 621516506
+     }
+    },
+    {
+     "name": "chr4H",
+     "n_blocks": 7529,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 610333535,
+     "stats": {
+      "blocks": 7529,
+      "segments": 93597,
+      "placements": 149909,
+      "placeholder_placements": 4026,
+      "placeholders": "drop",
+      "placeholder_pct": 2.69,
+      "bridges": 2267,
+      "start": 1,
+      "end": 610333535
+     }
+    },
+    {
+     "name": "chr5H",
+     "n_blocks": 10134,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 588218686,
+     "stats": {
+      "blocks": 10134,
+      "segments": 129041,
+      "placements": 202277,
+      "placeholder_placements": 9051,
+      "placeholders": "drop",
+      "placeholder_pct": 4.47,
+      "bridges": 4505,
+      "start": 1,
+      "end": 588218686
+     }
+    },
+    {
+     "name": "chr6H",
+     "n_blocks": 7857,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 561794515,
+     "stats": {
+      "blocks": 7857,
+      "segments": 102430,
+      "placements": 155276,
+      "placeholder_placements": 6824,
+      "placeholders": "drop",
+      "placeholder_pct": 4.39,
+      "bridges": 3695,
+      "start": 1,
+      "end": 561794515
+     }
+    },
+    {
+     "name": "chr7H",
+     "n_blocks": 10085,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 632540561,
+     "stats": {
+      "blocks": 10085,
+      "segments": 127990,
+      "placements": 201282,
+      "placeholder_placements": 10644,
+      "placeholders": "drop",
+      "placeholder_pct": 5.29,
+      "bridges": 5110,
+      "start": 1,
+      "end": 632540561
+     }
+    }
+   ],
+   "genes": "Pan20_mmap_pro/genes.json.gz",
+   "gene_sources": [
+    "pgsb_morexv3",
+    "panbart20",
+    "ranges"
+   ],
+   "provenance": {
+    "pangenome": "20 barley genomes (MorexV3 reference + 19 assemblies)",
+    "aligner": "AnchorWave proali (minimap2 CDS anchors)",
+    "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)",
+    "built": "2026-02-13"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 4.25
+   },
+   "built": "2026-12-22 13:26",
+   "reference_paper": {
+    "text": "bioRxiv preprint (2026)",
+    "url": "https://doi.org/10.64898/2026.08.06.741139"
+   },
+   "data_sources": [
+    {
+     "label": "Assemblies (FASTA) and MorexV3 GFF, as listed in the barleygraph database config",
+     "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
+    }
+   ]
+  },
+  {
+   "id": "Pan20_gmap_geno",
+   "aliases": [
+    "Pan20"
+   ],
+   "label": "Pan20 (Barley, gmap_genoali)",
+   "species": "Hordeum vulgare",
+   "reference": "MorexV3",
+   "samples": [
+    "Akashinriki",
+    "B1K-04-12",
+    "Barke",
+    "Chiba",
+    "Du_Li_Huang",
+    "GoldenPromise",
+    "HOR_10350",
+    "HOR_13821",
+    "HOR_13942",
+    "HOR_21599",
+    "HOR_3081",
+    "HOR_3365",
+    "HOR_7552",
+    "HOR_8148",
+    "HOR_9043",
+    "Hockett",
+    "Igri",
+    "MorexV3",
+    "OUN333",
+    "Planet"
+   ],
+   "chromosomes": [
+    {
+     "name": "chr1H",
+     "n_blocks": 8143,
+     "n_tiles": 9,
+     "has_coords": true,
+     "start": 1,
+     "end": 516505932,
+     "stats": {
+      "blocks": 8143,
+      "segments": 99762,
+      "placements": 161334,
+      "placeholder_placements": 6100,
+      "placeholders": "drop",
+      "placeholder_pct": 3.78,
+      "bridges": 3027,
+      "start": 1,
+      "end": 516505932
+     }
+    },
+    {
+     "name": "chr2H",
+     "n_blocks": 10641,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 665585731,
+     "stats": {
+      "blocks": 10641,
+      "segments": 137967,
+      "placements": 212032,
+      "placeholder_placements": 7691,
+      "placeholders": "drop",
+      "placeholder_pct": 3.63,
+      "bridges": 4662,
+      "start": 1,
+      "end": 665585731
+     }
+    },
+    {
+     "name": "chr3H",
+     "n_blocks": 9897,
+     "n_tiles": 10,
+     "has_coords": true,
+     "start": 1,
+     "end": 621516506,
+     "stats": {
+      "blocks": 9897,
+      "segments": 123410,
+      "placements": 196939,
+      "placeholder_placements": 6278,
+      "placeholders": "drop",
+      "placeholder_pct": 3.19,
+      "bridges": 3787,
+      "start": 1,
+      "end": 621516506
+     }
+    },
+    {
+     "name": "chr4H",
+     "n_blocks": 7529,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 610333535,
+     "stats": {
+      "blocks": 7529,
+      "segments": 92967,
+      "placements": 148500,
+      "placeholder_placements": 3816,
+      "placeholders": "drop",
+      "placeholder_pct": 2.57,
+      "bridges": 2114,
+      "start": 1,
+      "end": 610333535
+     }
+    },
+    {
+     "name": "chr5H",
+     "n_blocks": 10134,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 588218686,
+     "stats": {
+      "blocks": 10134,
+      "segments": 129527,
+      "placements": 202002,
+      "placeholder_placements": 7850,
+      "placeholders": "drop",
+      "placeholder_pct": 3.89,
+      "bridges": 4083,
+      "start": 1,
+      "end": 588218686
+     }
+    },
+    {
+     "name": "chr6H",
+     "n_blocks": 7857,
+     "n_tiles": 8,
+     "has_coords": true,
+     "start": 1,
+     "end": 561794515,
+     "stats": {
+      "blocks": 7857,
+      "segments": 103219,
+      "placements": 156581,
+      "placeholder_placements": 6780,
+      "placeholders": "drop",
+      "placeholder_pct": 4.33,
+      "bridges": 3432,
+      "start": 1,
+      "end": 561794515
+     }
+    },
+    {
+     "name": "chr7H",
+     "n_blocks": 10085,
+     "n_tiles": 11,
+     "has_coords": true,
+     "start": 1,
+     "end": 632540561,
+     "stats": {
+      "blocks": 10085,
+      "segments": 128824,
+      "placements": 200977,
+      "placeholder_placements": 9229,
+      "placeholders": "drop",
+      "placeholder_pct": 4.59,
+      "bridges": 4724,
+      "start": 1,
+      "end": 632540561
+     }
+    }
+   ],
+   "genes": "Pan20_gmap_geno/genes.json.gz",
+   "gene_sources": [
+    "pgsb_morexv3",
+    "panbart20",
+    "ranges"
+   ],
+   "provenance": {
+    "pangenome": "20 barley genomes (MorexV3 reference + 19 assemblies)",
+    "aligner": "AnchorWave genoAli -IV (GMAP CDS anchors)",
+    "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)",
+    "built": "2026-03-23"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 3.73
+   },
+   "built": "2026-12-22 13:27",
+   "reference_paper": {
+    "text": "bioRxiv preprint (2026)",
+    "url": "https://doi.org/10.64898/2026.08.06.741139"
+   },
+   "data_sources": [
+    {
+     "label": "Assemblies (FASTA) and MorexV3 GFF, as listed in the barleygraph database config",
+     "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
+    }
+   ]
   },
   {
    "id": "Wheat30",
@@ -617,8 +1017,11 @@
     "placeholder_pct": 7.46
    },
    "built": "2026-12-22 11:35",
-   "aliases": []
+   "aliases": [],
+   "reference_paper": {
+    "text": "Unpublished"
+   },
+   "data_sources": []
   }
- ],
- "sequence_service": null
+ ]
 }

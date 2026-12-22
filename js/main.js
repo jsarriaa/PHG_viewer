@@ -382,14 +382,19 @@ $('aboutButton').addEventListener('click', () => {
     showOnly(null);
     const g = state.graph, m = state.manifest;
     const prov = Object.entries(g.provenance || {}).map(([k, v]) => `<dt>${escapeHtml(k.replace(/_/g, ' '))}</dt><dd>${escapeHtml(v)}</dd>`).join('');
+    const link = (text, url) => url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(text || url)}</a>` : escapeHtml(text || '');
+    const rp = g.reference_paper;
+    const paper = rp ? `<dt>publication</dt><dd>${link(rp.text, rp.url)}</dd>` : '';
+    const sourcesOut = (g.data_sources || []).length
+        ? `<dt>data sources</dt><dd>${g.data_sources.map(d => link(d.label, d.url)).join('<br>')}</dd>` : '';
     const sources = g.gene_sources.filter(s => sourceInfo(s).label).map(s => {
         const info = sourceInfo(s);
         return `<li>${escapeHtml(info.label || s)}${info.origin ? `<br><span class="note">${escapeHtml(info.origin)}</span>` : ''}${(info.links || []).length ? `<br><span class="note">links to ${info.links.map(l => escapeHtml(l.label || l.url)).join(', ')}</span>` : ''}</li>`;
     }).join('');
     panel.innerHTML = `<span class="close" data-close="aboutPanel">✕</span><h3>${escapeHtml(g.label)}</h3>
-        <dl><dt>species</dt><dd><i>${escapeHtml(g.species)}</i></dd><dt>reference</dt><dd>${escapeHtml(g.reference)}</dd>
+        <dl><dt>species</dt><dd><i>${escapeHtml(g.species)}</i></dd><dt>reference genome</dt><dd>${escapeHtml(g.reference)}</dd>
         <dt>genomes</dt><dd>${g.samples.length}</dd><dt>chromosomes</dt><dd>${g.chromosomes.map(c => c.name).join(', ')}</dd>
-        ${prov}
+        ${paper}${sourcesOut}${prov}
         <dt>data built</dt><dd>${escapeHtml(g.built)} (viewer data ${escapeHtml(m.build_id)}, builder ${escapeHtml(m.builder_commit)})</dd></dl>
         <h3 style="margin-top:10px;">Gene annotation</h3><ul style="margin:0; padding-left:18px;">${sources}</ul>`;
     showOnly('aboutPanel');

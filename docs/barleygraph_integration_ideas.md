@@ -47,7 +47,7 @@ alignments is about 1 kB.
 In the viewer, clicking a block lists the genomes in it with their own coordinates. Each genome, and the
 whole block, has a FASTA button that opens a window with:
 
-- the sequence and a Copy button, when it is up to 1 MB;
+- the sequence and a Copy button, when it is up to `preview_max_kb` (10 kb, in `viewer_config.yaml`);
 - a notice that the preview is not available, when it is larger;
 - in all cases, a Download button that saves the FASTA.
 

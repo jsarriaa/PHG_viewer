@@ -7,12 +7,27 @@ share each haplotype, genes, and alignment hits from align2graph / barleymap.
 
 ## Graphs
 
-| Graph | Genomes | Reference | Chromosomes | Gene sources |
-|-------|---------|-----------|-------------|--------------|
-| Pan76_mmap_pro (Barley, mmap_proali) | 76 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 |
-| Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes |
+| Graph | Genomes | Reference genome | Chromosomes | Gene sources | Publication |
+|-------|---------|------------------|-------------|--------------|-------------|
+| Pan76_mmap_pro (Barley, mmap_proali) | 76 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 | [bioRxiv 2026](https://doi.org/10.64898/2026.08.06.741139) |
+| Pan20_mmap_pro (Barley, mmap_proali) | 20 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 | [bioRxiv 2026](https://doi.org/10.64898/2026.08.06.741139) |
+| Pan20_gmap_geno (Barley, gmap_genoali) | 20 | MorexV3 | chr1H-chr7H | MorexV3 PGSB HC+LC, PanBaRT20 | [bioRxiv 2026](https://doi.org/10.64898/2026.08.06.741139) |
+| Wheat30 (Tetraploid wheat) | 30 | IW143 | chr1A-chr7A, chr1B-chr7B | IW143 projected genes | Unpublished |
 
-The **About** button in the viewer shows how each graph was built (aligner, ranges, PHG version, date).
+The barley graphs share the same reference ranges (MorexV3 high-confidence genes on chr1H-7H, 64,286 ranges),
+so switching between them in the viewer keeps the region. `Pan76` and `Pan20` in links open `Pan76_mmap_pro`
+and `Pan20_gmap_geno`.
+
+### Data sources
+
+| Graph | Assemblies (FASTA) | Reference annotation (GFF) |
+|-------|--------------------|----------------------------|
+| Pan20 | [barleygraph `PHG_Pan20_database.config`](https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config) | MorexV3 GFF ([IPK](https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD)), listed in the same config |
+| Pan76 | ENA accessions in the supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) | MorexV3 GFF ([IPK](https://doi.ipk-gatersleben.de/DOI/b2f47dfb-47ff-4114-89ae-bad8dcc515a1/5d16cc17-c37f-417f-855d-c5e72c721f6c/1/DOWNLOAD)), as Pan20 |
+| Wheat30 | Unpublished | IW143 projected annotation (unpublished) |
+
+The **About** button in the viewer shows the publication, the data sources and how each graph was built
+(aligner, ranges, date).
 
 ## Using the viewer
 
@@ -77,6 +92,12 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
        ref_ranges: /path/to/output/ref_ranges.bed       # phg create-ranges
        hvcf_bed_dir: /path/to/vcf_dbs/hvcf_files        # *.h.bed: strands and each genome's coordinates
      annotations: [pgsb_morexv3, panbart20]
+     reference_paper:                                   # shown in About (text only: "Unpublished")
+       text: bioRxiv preprint (2026)
+       url: https://doi.org/10.64898/2026.08.06.741139
+     data_sources:                                      # where the assemblies and the GFF come from
+       - label: Assemblies (FASTA) and MorexV3 GFF
+         url: https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config
      provenance:
        aligner: AnchorWave proali
        ranges: MorexV3 HC chr1H-7H GFF
