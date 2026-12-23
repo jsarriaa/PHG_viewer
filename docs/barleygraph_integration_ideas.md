@@ -114,6 +114,7 @@ All parameters are optional and can be combined. Values must be URL-encoded; `/ 
 | Parameter   | Form | Effect |
 |-------------|------|--------|
 | `region`    | `<graph>/<chrom>/<start>[-<end>]` | Opens graph `<graph>`, chromosome `<chrom>`, and centres the view on the reference interval (1-based, inclusive). |
+| (bare)      | `?<graph>/<chrom>/<start>-<end>&hits=...` | Same as `region`, written without `region=`. |
 | `graph`     | `<graph>` | Opens a graph. Ignored if `region` is given. |
 | `chr`, `start`, `end` | barleygraph row values | With `graph`: opens the chromosome (`chr4H_LR890099.1` -> `chr4H`) at that interval. `chrom` is accepted too. |
 | `marker`    | marker name | Labels the `hits` and adds the `chr:start-end` position as a hit (barleygraph links). |

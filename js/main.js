@@ -53,6 +53,7 @@ function currentRegion() {
 function updateURL({ gene = null, start = null, end = null, replace = false } = {}) {
     const url = new URL(window.location);
     ['region', 'graph', 'gene', 'chrom', 'chr', 'start', 'end', 'marker', 'highlight', 'hits'].forEach(k => url.searchParams.delete(k));
+    [...url.searchParams.keys()].filter(k => k.includes('/') && !url.searchParams.get(k)).forEach(k => url.searchParams.delete(k));   // bare region
     if (state.graph) url.searchParams.set('graph', state.graph.id);
     if (state.graph && state.chrom && start) {
         url.searchParams.delete('graph');
@@ -70,8 +71,11 @@ function updateURL({ gene = null, start = null, end = null, replace = false } = 
 // Shows the view described by the URL; used on first load and on browser back/forward
 async function applyUrlState() {
     const p = new URLSearchParams(window.location.search);
-    const ids = state.manifest.graphs.flatMap(g => [g.id, g.barleygraph].filter(Boolean)).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    const m = (p.get('region') || '').match(new RegExp(`^(${ids})/([^/]+)/([\\d,]+)(?:-([\\d,]+))?$`));
+    // any graph name: one this viewer does not have gets a message instead of opening another graph
+    const regionRe = /^([^/\s]+)\/([^/\s]+)\/([\d,]+)(?:-([\d,]+))?$/;
+    // region=<graph>/<chr>/<start>-<end>, or the same without "region=" (?Pan20_mmap_pro/chr4H/604175958-604219314&hits=...)
+    const bare = [...p.keys()].find(k => !p.get(k) && regionRe.test(k.trim()));
+    const m = (p.get('region') || (bare || '').trim()).match(regionRe);
     const gene = p.get('gene');
     let graphId = m ? m[1] : p.get('graph');
     const chrParam = p.get('chr') || p.get('chrom');          // chr: as barleygraph writes it (chr4H_LR890099.1)
