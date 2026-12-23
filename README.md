@@ -41,7 +41,7 @@ The **About** button in the viewer shows the publication, the data sources and h
   (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
   The hits are marked on the graph and kept in the URL.
 - **From barleygraph**: a barleygraph result row (graph name, `chr`, `start`, `end`, other alignments) opens
-  the viewer as it is, e.g. `?graph=Pan20_mmap_pro&chr=chr4H_LR890099.1&start=604188191&end=604202141&marker=VRN2&hits=...`.
+  the viewer as it is: `?Pan20_mmap_pro/chr4H/604175958-604219314&hits=chr4H@Igri:602527414-602529082(-);...`.
 - Every view has its own URL, so the address bar can be shared. The URL parameters are described in
   [docs/barleygraph_integration_ideas.md](docs/barleygraph_integration_ideas.md) (for links from barleygraph or align2graph).
 

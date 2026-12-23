@@ -23,21 +23,21 @@ BARLEYGRAPH_FORM = "https://barleymap.eead.csic.es/barleymap/graph/"
 
 
 def viewer_url(graph_name, chrom, start, end, other_alignments="", marker=""):
-    """Viewer link for one barleygraph result row.
+    """Viewer link for one barleygraph result row:
+    <viewer>?<graph>/<chr>/<start>-<end>&hits=<other alignment>;<other alignment>;...
 
     graph_name       the graph of the results table ("Graph: Pan20_mmap_pro")
     chrom, start, end the row's position, as printed (chr4H_LR890099.1, 604188191, 604202141)
     other_alignments the row's "other alignments" string, ';'-separated; its FASTA path is skipped
-    marker           the row's marker (optional), used to label the hits
+    marker           optional label for the hits (&marker=VRN2)
     """
-    hits = [h.strip() for h in str(other_alignments or "").split(";")
-            if "@" in h and "/" not in h]
-    params = [("graph", graph_name), ("chr", chrom), ("start", start), ("end", end)]
-    if marker:
-        params.append(("marker", marker))
+    hits = [h.strip() for h in str(other_alignments or "").split(";") if "@" in h and "/" not in h]
+    url = f"{VIEWER}?{quote(str(graph_name))}/{quote(str(chrom))}/{start}-{end}"
     if hits:
-        params.append(("hits", ";".join(hits)))
-    return VIEWER + "?" + "&".join(f"{k}={quote(str(v), safe='/,:@;()-_.')}" for k, v in params)
+        url += "&hits=" + quote(";".join(hits), safe=",:@;()-_.")
+    if marker:
+        url += "&marker=" + quote(str(marker), safe="-_.")
+    return url
 
 
 def barleygraph_codes(url):

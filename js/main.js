@@ -50,20 +50,29 @@ function currentRegion() {
     return { start: state.index.starts[first], end: state.index.ends[last] };
 }
 
+// URL of the current view, in the same form barleygraph links use:
+//   ?<graph>/<chr>/<start>-<end>&hits=<hit>;<hit>&marker=<label>&highlight=<genomes>&gene=<name>
+// Nothing is written twice: genomes of the hits are highlighted anyway, so only other genomes go in
+// highlight, and a label shared by every hit goes once in marker.
+const keepReadable = v => encodeURIComponent(v).replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3A/gi, ':')
+    .replace(/%40/g, '@').replace(/%3B/gi, ';');
 function updateURL({ gene = null, start = null, end = null, replace = false } = {}) {
     const url = new URL(window.location);
-    ['region', 'graph', 'gene', 'chrom', 'chr', 'start', 'end', 'marker', 'highlight', 'hits'].forEach(k => url.searchParams.delete(k));
-    [...url.searchParams.keys()].filter(k => k.includes('/') && !url.searchParams.get(k)).forEach(k => url.searchParams.delete(k));   // bare region
-    if (state.graph) url.searchParams.set('graph', state.graph.id);
-    if (state.graph && state.chrom && start) {
-        url.searchParams.delete('graph');
-        url.searchParams.set('region', `${state.graph.id}/${state.chrom.name}/${start}${end ? '-' + end : ''}`);
+    const parts = [];
+    if (state.graph && state.chrom && start) parts.push(`${state.graph.id}/${state.chrom.name}/${start}${end ? '-' + end : ''}`);
+    else if (state.graph) parts.push(`graph=${keepReadable(state.graph.id)}`);
+    if (view.hits.length) {
+        const labels = [...new Set(view.hits.map(h => h.label))];
+        const marker = labels.length === 1 && labels[0] && labels[0] !== 'region' && !view.hits.some(h => h.genome === labels[0]) ? labels[0] : null;
+        const hits = marker ? view.hits.map(h => ({ ...h, label: h.genome || 'region' })) : view.hits;
+        parts.push(`hits=${keepReadable(hitsToParam(hits))}`);
+        if (marker) parts.push(`marker=${keepReadable(marker)}`);
     }
-    if (gene) url.searchParams.set('gene', gene);
-    if (view.selected.length) url.searchParams.set('highlight', view.selected.join(','));
-    if (view.hits.length) url.searchParams.set('hits', hitsToParam(view.hits));
-    // keep / , : @ readable in the address bar (allowed unencoded in a query string)
-    url.search = url.search.replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3A/gi, ':').replace(/%40/g, '@');
+    const fromHits = new Set(view.hits.map(h => h.genome).filter(Boolean));
+    const extra = view.selected.filter(s => !fromHits.has(s));
+    if (extra.length) parts.push(`highlight=${keepReadable(extra.join(','))}`);
+    if (gene) parts.push(`gene=${keepReadable(gene)}`);
+    url.search = parts.length ? '?' + parts.join('&') : '';
     if (replace) window.history.replaceState({}, '', url);
     else window.history.pushState({}, '', url);
 }
@@ -96,7 +105,8 @@ async function applyUrlState() {
     if (marker) {
         // barleygraph link: the marker's position plus its other alignments, all labelled with the marker
         const items = (hitsText || '').split(';').map(s => s.trim()).filter(s => s && !s.includes('|'));
-        if (chromName && start) items.unshift(`${chromName}:${start}-${end || start}`);
+        // the marker's own position, unless the hits already have a reference-coordinate one
+        if (chromName && start && !items.some(s => !s.includes('@'))) items.unshift(`${chromName}:${start}-${end || start}`);
         hitsText = items.map(s => `${marker}|${s}`).join(';') || null;
     }
     if (hitsText) {
