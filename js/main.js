@@ -1,6 +1,6 @@
 // Entry point: menus from data/manifest.json, URL state, genome picker, gene search, navigation and panels.
-import { openFasta } from './sequence.js';
-import { state, loadManifest, graphById, chromByName, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
+import { openFasta, accessionOf } from './sequence.js';
+import { state, loadManifest, graphById, chromByName, genomeIndex, genomesOfGraph, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
          sampleName } from './data.js';
 import { view, initView, clearView, render, updateHighlights, drawHits, goToColumns, visibleColumnRange,
          colorScale, escapeHtml, colWidth } from './render.js';
@@ -68,7 +68,7 @@ function updateURL({ gene = null, start = null, end = null, replace = false } = 
         parts.push(`hits=${keepReadable(hitsToParam(hits))}`);
         if (marker) parts.push(`marker=${keepReadable(marker)}`);
     }
-    const fromHits = new Set(view.hits.map(h => h.genome).filter(Boolean));
+    const fromHits = new Set(genomesOfGraph(view.hits.map(h => h.genome).filter(Boolean)));
     const extra = view.selected.filter(s => !fromHits.has(s));
     if (extra.length) parts.push(`highlight=${keepReadable(extra.join(','))}`);
     if (gene) parts.push(`gene=${keepReadable(gene)}`);
@@ -96,7 +96,7 @@ async function applyUrlState() {
     graphId = graphById(graphId).id;      // barleygraph codes open the matching graph
 
     if (!state.graph || state.graph.id !== graphId) await selectGraph(graphId, { fromUrl: true });
-    view.selected = (p.get('highlight') || '').split(',').map(s => s.trim()).filter(s => state.graph.samples.includes(s));
+    view.selected = genomesOfGraph((p.get('highlight') || '').split(',').map(s => s.trim()).filter(Boolean));
     renderGenomeList(); updateLegend();
 
     const chromName = m ? m[2] : chrParam;
@@ -150,7 +150,7 @@ async function selectGraph(graphId, { fromUrl = false } = {}) {
     graph.chromosomes.forEach(c => chromSelect.add(new Option(c.name, c.name)));
     chromSelect.disabled = false;
     $('aboutButton').disabled = $('alignButton').disabled = false;
-    view.selected = view.selected.filter(s => graph.samples.includes(s));
+    view.selected = genomesOfGraph(view.selected);
     colorScale.domain([]);
     renderGenomeList(); updateLegend();
     setStatus(`${graph.label}: loading gene index…`);
@@ -437,10 +437,13 @@ view.onBlockClick = async seg => {
     const hasCoords = !!det.coords;
     const locOf = j => { const x = hasCoords ? det.coords[j] : null; return x ? `${x.chr}:${x.start}-${x.end}` : ''; };
     const strandOf = j => (seg.strands ? seg.strands[j] : '+');
-    const record = j => { const x = det.coords[j]; return x && { genome: sampleName(seg.samples[j]), chr: x.chr, start: x.start, end: x.end, strand: strandOf(j) }; };
+    const record = j => { const x = det.coords[j]; return x && { genome: sampleName(seg.samples[j]), chr: x.chr, start: x.start, end: x.end, regions: x.regions, strand: strandOf(j) }; };
+    // FASTA only for genomes whose assembly is public (accession in the manifest)
+    const hasFasta = j => !!(hasCoords && det.coords[j] && accessionOf(sampleName(seg.samples[j]), det.coords[j].chr));
+    const anyFasta = seg.samples.some((_, j) => hasFasta(j));
     const blockName = `${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}`;
     const rows = seg.samples.map((i, j) =>
-        `<tr><td>${escapeHtml(sampleName(i))}</td><td>${strandOf(j)}</td>${hasCoords ? `<td>${escapeHtml(locOf(j))}</td><td>${det.coords[j] ? `<button class="copy-btn fasta-btn" data-fasta="${j}" title="Sequence of ${escapeHtml(sampleName(i))} in this block">FASTA</button>` : ''}</td>` : ''}</tr>`).join('');
+        `<tr><td>${escapeHtml(sampleName(i))}</td><td>${strandOf(j)}</td>${hasCoords ? `<td>${escapeHtml(locOf(j))}</td>` : ''}${anyFasta ? `<td>${hasFasta(j) ? `<button class="copy-btn fasta-btn" data-fasta="${j}" title="Sequence of ${escapeHtml(sampleName(i))} in this block">FASTA</button>` : ''}</td>` : ''}</tr>`).join('');
     const tsv = [hasCoords ? 'genome\tstrand\tlocation' : 'genome\tstrand',
         ...seg.samples.map((i, j) => [sampleName(i), strandOf(j), ...(hasCoords ? [locOf(j)] : [])].join('\t'))].join('\n');
     panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span>
@@ -449,9 +452,9 @@ view.onBlockClick = async seg => {
         <div class="note">${seg.samples.length} genomes</div>
         <div class="row-actions"><button class="copy-btn" id="copyBlock">Copy table (TSV)</button>
         <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button>
-        ${hasCoords ? '<button class="copy-btn theme-btn" id="fastaBlock" title="Sequences of all genomes in this block">FASTA</button>' : ''}</div>
-        <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th><th></th>' : ''}</tr>${rows}</table>`;
-    if (hasCoords) {
+        ${anyFasta ? '<button class="copy-btn theme-btn" id="fastaBlock" title="Sequences of all genomes in this block">FASTA</button>' : ''}</div>
+        <table><tr><th>genome</th><th>strand</th>${hasCoords ? '<th>location</th>' : ''}${anyFasta ? '<th></th>' : ''}</tr>${rows}</table>`;
+    if (anyFasta) {
         const open = (recs, title) => openFasta(recs.filter(Boolean), { title, block: blockName, hash: det.hash });
         $('fastaBlock').addEventListener('click', () => open(seg.samples.map((_, j) => record(j)), `FASTA · ${seg.samples.length} genomes · block ${blockName}`));
         panel.querySelectorAll('[data-fasta]').forEach(btn => btn.addEventListener('click', () => {
@@ -478,7 +481,9 @@ function alignReport() {
         if (h.problemKind) return;
         const where = h.genome ? `${h.chrom}@${h.genome}:${formatBp(h.start)}-${formatBp(h.end)}` : `${h.chrom}:${formatBp(h.start)}-${formatBp(h.end)}`;
         const name = h.label && h.label !== h.genome ? `${escapeHtml(h.label)} ` : '';
-        if (h.cols) report.push(`✔ ${name}${escapeHtml(where)}: ${h.cols[1] - h.cols[0] + 1} block(s)`);
+        const here = h.genome ? sampleName(genomeIndex(h.genome)) : null;
+        const alias = here && here.toLowerCase() !== h.genome.toLowerCase() ? ` (${escapeHtml(here)} in this graph)` : '';
+        if (h.cols) report.push(`✔ ${name}${escapeHtml(where)}${alias}: ${h.cols[1] - h.cols[0] + 1} block(s)`);
         else if (h.problem) report.push(`✘ ${name}${escapeHtml(where)}: ${escapeHtml(h.problem)}`);
         else report.push(`· ${name}${escapeHtml(where)}: on ${escapeHtml(h.graphChrom)} (open it to place)`);
     });
@@ -491,9 +496,8 @@ async function showAlignments(text, { fromUrl = false, moveTo = true } = {}) {
     view.hitErrors = errors.length ? [`Not understood: ${errors.map(escapeHtml).join('; ')}`] : [];
     if (!hits.length) { $('alignReport').innerHTML = view.hitErrors.join('<br>') || 'Nothing to show.'; return; }
     view.hits = hits;
-    highlight.filter(s => state.graph.samples.includes(s) && !view.selected.includes(s)).forEach(s => view.selected.push(s));
-    hits.filter(h => h.genome && !state.graph.samples.includes(h.genome) &&
-                     !state.graph.samples.some(s => s.toLowerCase() === h.genome.toLowerCase()))
+    genomesOfGraph(highlight).filter(s => !view.selected.includes(s)).forEach(s => view.selected.push(s));
+    hits.filter(h => h.genome && genomeIndex(h.genome) < 0)
         .forEach(h => { h.problem = `genome ${h.genome} is not in ${state.graph.id}`; h.problemKind = 'genome'; });
     const chromOk = hits.filter(h => !h.problemKind && state.graph.chromosomes.some(c => c.name === h.graphChrom));
     if (moveTo && chromOk.length) await selectChromosome(chromOk[0].graphChrom, { fromUrl: true });

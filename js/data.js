@@ -55,6 +55,22 @@ export function chromByName(graph, name) {
 
 export function sampleName(i) { return state.graph.samples[i]; }
 
+// Index of a genome of the current graph (-1 if absent), also by the name it has in another graph
+// (genome_synonyms in viewer_config.yaml: Du_Li_Huang is ZDM01467 in Pan76)
+export function genomeIndex(name) {
+    const { samples, synonyms = {} } = state.graph;
+    const find = n => { const i = samples.indexOf(n); return i >= 0 ? i : samples.findIndex(s => s.toLowerCase() === n.toLowerCase()); };
+    const i = find(name);
+    if (i >= 0) return i;
+    const other = Object.keys(synonyms).find(s => s.toLowerCase() === name.toLowerCase());
+    return other ? samples.indexOf(synonyms[other]) : -1;
+}
+
+// Names -> names of the current graph, without repeats; unknown ones are left out
+export function genomesOfGraph(names) {
+    return [...new Set(names.map(genomeIndex).filter(i => i >= 0).map(sampleName))];
+}
+
 function chromDir() { return `data/${state.graph.id}/${state.chrom.name}`; }
 
 // Opens a chromosome: loads its block index; tiles are loaded on demand
@@ -184,7 +200,7 @@ export async function segmentDetails(seg) {
     let coords = null;
     if (h.coords) {
         coords = h.coords[j][seg.k].map(x => x === 0 ? null
-            : { chr: x.length > 2 ? x[2] : state.chrom.name, start: x[0], end: x[1] });
+            : { chr: x.length > 2 ? x[2] : state.chrom.name, start: x[0], end: x[1], regions: x.length > 3 ? x[3] : null });
     }
     return { hash, coords };
 }

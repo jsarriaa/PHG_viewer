@@ -9,14 +9,106 @@ settings:
   warn_file_mb: 50           # GitHub warns about files above 50 MB
   max_file_mb: 95            # and rejects files above 100 MB: the build stops above this
   warn_total_mb: 900         # GitHub Pages sites are limited to 1 GB
-  preview_max_kb: 10         # FASTA window: sequences up to this size are shown; larger ones only downloaded
+  preview_max_kb: 10         # FASTA window: up to this size the FASTA is shown; larger ones only downloaded
+  download_max_mb: 100       # and above this size (many genomes in a very large block) not even that
   # 1-bp placeholder hapIDs (blocks AnchorWave could not align): drop (genome counted as absent there),
   # merge (one segment per block) or keep (as PHG stores them)
   placeholders: drop
 
-# Sequence service for the FASTA buttons of the block panel (see docs/barleygraph_integration_ideas.md).
-# Empty until barleygraph provides it: the FASTA window then shows a work-in-progress notice.
-sequence_service:
+# Public assembly (ENA/NCBI accession WITH version) of each genome: the FASTA buttons of the block panel
+# fetch the sequences from NCBI (ENA if NCBI fails) with these. A graph uses one of the sets below with
+# `assemblies: <set>`; genomes or graphs without an accession show no FASTA button.
+# It must be the assembly version the graph was built from: check with `make sequences`.
+# The accessions of the chromosomes are looked up at ENA once and kept in sources/assembly_accessions.json.
+assemblies:
+  barley_pan76:              # the assemblies in PHG_Pan76_database.config
+    MorexV3:          GCA_904849725.1
+    Barke:            GCA_949782835.1
+    HOR_19184:        GCA_949783405.1
+    HOR_7172:         GCA_949783325.1
+    HOR_13663:        GCA_949783385.1
+    HOR_14061:        GCA_949783355.1
+    HOR_2180:         GCA_949783285.1
+    HOR_495:          GCA_949783425.1
+    HOR_12184:        GCA_949783505.1
+    HOR_6220:         GCA_949783315.1
+    HOR_8117:         GCA_951816725.1
+    HOR_7385:         GCA_949783575.1
+    HOR_2830:         GCA_949783545.1
+    HOR_14273:        GCA_949783335.1
+    HOR_18321:        GCA_949783465.1
+    HOR_3474:         GCA_949783475.1
+    HOR_2779:         GCA_949783485.1
+    HOR_14121:        GCA_949783365.1
+    HOR_21322:        GCA_949783445.1
+    HOR_21595:        GCA_949783375.1
+    HOR_10892:        GCA_949783585.1
+    HOR_9972:         GCA_951816845.1
+    Golden_Promise:   GCA_949783185.1
+    HOR_21256:        GCA_949783305.1
+    Bonus:            GCA_949782845.1
+    HOR_1702:         GCA_949783535.1
+    HOR_3081:         GCA_949783495.1
+    HOR_9043:         GCA_951817035.1
+    HOR_7552:         GCA_951815805.1
+    HOR_8148:         GCA_951816905.1
+    Aizu6:            GCA_949782985.1
+    10TJ18:           GCA_949783005.1
+    Golden_Melon:     GCA_949783165.1
+    HOR_13821:        GCA_949783395.1
+    HOR_3365:         GCA_949783415.1
+    HOR_13942:        GCA_949783295.1
+    HOR_10350:        GCA_949783515.1
+    HOR_21599:        GCA_949783435.1
+    OUN333:           GCA_951816885.1
+    HOR_4224:         GCA_949783345.1
+    Chikurin_Ibaraki: GCA_949783145.1
+    Hockett:          GCA_949783275.1
+    HOR_13594:        GCA_949783455.1
+    Foma:             GCA_949783265.1
+    Akashinriki:      GCA_949783095.1
+    HOR_10096:        GCA_949783525.1
+    HOR_1168:         GCA_949783555.1
+    ZDM02064:         GCA_949783195.1
+    ZDM01467:         GCA_949783235.1
+    RGT_Planet:       GCA_949783135.1
+    Igri:             GCA_951816695.1
+    Bowman:           GCA_949783105.1
+    Maximus:          GCA_949783115.1
+    FT286:            GCA_949783225.1
+    FT880:            GCA_949783125.1
+    FT333:            GCA_949783255.1
+    FT262:            GCA_949783245.1
+    FT628:            GCA_949783215.1
+    FT144:            GCA_949783175.1
+    WBDC_103:         GCA_951817075.1
+    WBDC_184:         GCA_951816615.1
+    WBDC_078:         GCA_951816965.1
+    WBDC_207:         GCA_951816575.1
+    WBDC_199:         GCA_951816745.1
+    HOR_12541:        GCA_949783565.1
+    WBDC_133:         GCA_951816855.1
+    WBDC_237:         GCA_951816835.1
+    WBDC_348:         GCA_951817375.1
+    WBDC_349:         GCA_951817435.1
+    FT67:             GCA_949783155.1
+    FT11:             GCA_949783205.1
+    HID101:           GCA_951341475.1
+    HID380:           GCA_951341805.1
+    HID055:           GCA_951341855.1
+    HID357:           GCA_951341455.1
+    HID249:           GCA_951341515.1
+  barley_pan20:              # the same assemblies as Pan76, some under other names (see genome_synonyms) ...
+    use: barley_pan76
+    HOR_10350: GCA_903970645.1   # ... except this one: 2020 version (barley_shape_hor_10350)
+
+# Names of the same genome (same assembly) in different graphs: hits and links work with any of them.
+genome_synonyms:
+  - [B1K-04-12, FT11]
+  - [Chiba, ZDM02064]
+  - [Du_Li_Huang, ZDM01467]
+  - [GoldenPromise, Golden_Promise]
+  - [Planet, RGT_Planet]
 
 # Gene annotation sources. Each graph lists the ones it uses.
 # format:
@@ -85,6 +177,7 @@ graphs:
       hapidranges: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/hapIDranges.tsv
       ref_ranges: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/output/ref_ranges.bed
       hvcf_bed_dir: /scratch/PHG_barleymap/Pan76/Pan76-mmap_pro/vcf_dbs/hvcf_files
+    assemblies: barley_pan76
     annotations: [pgsb_morexv3, panbart20]
     reference_paper:
       text: bioRxiv preprint (2026)
@@ -111,6 +204,7 @@ graphs:
       hapidranges: /scratch/PHG_barleymap/Pan20/output/vcf_files/proali/hapIDrange.tsv
       ref_ranges: /scratch/PHG_barleymap/Pan20/output/ref_ranges.bed
       hvcf_bed_dir: /scratch/PHG_barleymap/Pan20/output/vcf_files/proali
+    assemblies: barley_pan20
     annotations: [pgsb_morexv3, panbart20]
     reference_paper:
       text: bioRxiv preprint (2026)
@@ -134,6 +228,7 @@ graphs:
       hapidranges: /scratch/PHG_barleymap/Pan20/output/vcf_files/gmap_genoAli/hapIDrange.tsv
       ref_ranges: /scratch/PHG_barleymap/Pan20/output/ref_ranges.bed
       hvcf_bed_dir: /scratch/PHG_barleymap/Pan20/output/vcf_files/gmap_genoAli
+    assemblies: barley_pan20
     annotations: [pgsb_morexv3, panbart20]
     reference_paper:
       text: bioRxiv preprint (2026)
@@ -159,6 +254,7 @@ graphs:
   #     hapidranges: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/output/hapIDranges.tsv
   #     ref_ranges: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/output/ref_ranges.bed
   #     hvcf_bed_dir: /scratch/PHG_barleymap/Pan76/Pan76-gmap_geno/vcf_dbs/hvcf_files
+  #   assemblies: barley_pan76
   #   annotations: [pgsb_morexv3, panbart20]
   #   reference_paper:
   #     text: bioRxiv preprint (2026)

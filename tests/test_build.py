@@ -129,6 +129,49 @@ def test_strands_and_coords():
     assert [401, 500] in flat                           # reference uses block coordinates
 
 
+def test_joined_regions():
+    # contiguous regions are merged, in haplotype order; from > to is the reverse strand
+    assert bvd.merge_regions([("chr1", 50, 50), ("chr1", 49, 10)]) == [("chr1", 50, 10)]
+    assert bvd.merge_regions([("chr1", 10, 20), ("chr1", 21, 30), ("chr1", 40, 50)]) == [("chr1", 10, 30), ("chr1", 40, 50)]
+    assert bvd.merge_regions([("chr1", 50, 40), ("chr1", 39, 45)]) == [("chr1", 50, 40), ("chr1", 39, 45)]
+    # block 3 of G1: the bed has the reference coordinates, the h.vcf the real regions
+    d = tempfile.mkdtemp(prefix="viewer_test_")
+    write_fixture(d)
+    beds = os.path.join(d, "beds")
+    with gzip.open(os.path.join(beds, "G1.h.vcf.gz"), "wt") as f:
+        f.write("##fileformat=VCFv4.2\n")
+        f.write(f'##ALT=<ID={H[3]},Description="x",SampleName=G1,Regions="chr1:900-900,chr1:899-850,chr1:840-821",'
+                f"Checksum={H[3]},RefChecksum=y,RefRange=chr1:201-300>\n")
+        f.write(f'##ALT=<ID={H[1]},Description="x",SampleName=G1,Regions=chr1:1001-1100,Checksum={H[1]},'
+                f"RefChecksum=y,RefRange=chr1:1-100>\n#CHROM\n")
+    src = {"hapidranges": os.path.join(d, "hapIDranges.tsv"), "ref_ranges": os.path.join(d, "ref_ranges.bed"),
+           "hvcf_bed_dir": beds}
+    (chrom, data), = list(bvd.iter_phg_chroms(src, "Ref"))
+    g1 = GENOMES.index("G1")
+    assert data["coords"][2][g1] == ("chr1", 821, 900, [[900, 850], [840, 821]])
+    assert data["strands"][2][g1] == "-"
+    assert data["coords"][0][g1] == ("chr1", 1001, 1100) and data["strands"][0][g1] == "+"
+    out = os.path.join(d, "data")
+    bvd.build_chromosome("T", chrom, data, {"tile_size": 2}, out, "Ref")
+    flat = [c for seg in load(os.path.join(out, "T", "chr1", "h001.json.gz"))["coords"][0] for c in seg]
+    assert [821, 900, "chr1", [[900, 850], [840, 821]]] in flat
+
+
+def test_accessions_and_synonyms():
+    d = tempfile.mkdtemp(prefix="viewer_test_")
+    os.makedirs(os.path.join(d, "sources"))
+    with open(os.path.join(d, "sources", "assembly_accessions.json"), "w") as f:
+        json.dump({"GCA_1.1": {"chr1": "AA1.1"}, "GCA_2.1": {"chr1": "BB1.1"}, "GCA_3.1": {"chr1": "CC1.1"}}, f)
+    conf = {"assemblies": {"a": {"G1": "GCA_1.1", "G2": "GCA_2.1"}, "b": {"use": "a", "G2": "GCA_3.1"}},
+            "genome_synonyms": [["Other1", "G1"], ["X", "Y"]]}
+    r = bvd.sequence_info({"id": "T", "assemblies": "a"}, ["G1", "G2"], conf, d)
+    assert r == {"accessions": {"G1": {"chr1": "AA1.1"}, "G2": {"chr1": "BB1.1"}}, "synonyms": {"Other1": "G1"}}
+    r = bvd.sequence_info({"id": "T", "assemblies": "b"}, ["Other1", "G2", "G9"], conf, d)
+    assert r["accessions"] == {"Other1": {"chr1": "AA1.1"}, "G2": {"chr1": "CC1.1"}}    # G9: no accession
+    assert r["synonyms"] == {"G1": "Other1"}
+    assert bvd.sequence_info({"id": "W"}, ["G1"], conf, d)["accessions"] is None        # no public assemblies
+
+
 def test_index_and_gspan():
     _, _, info, cdir = build()
     idx = load(os.path.join(cdir, "index.json.gz"))

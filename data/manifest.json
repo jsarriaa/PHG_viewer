@@ -1,10 +1,11 @@
 {
- "build_id": "20261222135151",
- "built": "2026-12-22 13:27",
- "builder_commit": "d9aa9d0",
+ "build_id": "20261223144833",
+ "built": "2026-12-23 14:44",
+ "builder_commit": "7b6dcf8",
  "settings": {
   "tile_size": 1000,
-  "preview_max_kb": 10
+  "preview_max_kb": 10,
+  "download_max_mb": 100
  },
  "annotations": {
   "pgsb_morexv3": {
@@ -55,10 +56,10 @@
    "color": "primary"
   }
  },
- "sequence_service": null,
  "graphs": [
   {
    "id": "Pan76_mmap_pro",
+   "barleygraph": "Pan76_mmap_pro",
    "label": "Pan76 (Barley, mmap_proali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -288,11 +289,6 @@
     "phg_version": "2.5.15",
     "built": "2026-12-22"
    },
-   "source_type": "phg",
-   "stats": {
-    "placeholder_pct": 4.73
-   },
-   "built": "2026-12-22 12:02",
    "reference_paper": {
     "text": "bioRxiv preprint (2026)",
     "url": "https://doi.org/10.64898/2026.08.06.741139"
@@ -303,10 +299,708 @@
      "url": "https://doi.org/10.64898/2026.08.06.741139"
     }
    ],
-   "barleygraph": "Pan76_mmap_pro"
+   "accessions": {
+    "10TJ18": {
+     "chr1H": "OX459923.1",
+     "chr2H": "OX459924.1",
+     "chr3H": "OX459925.1",
+     "chr4H": "OX459926.1",
+     "chr5H": "OX459927.1",
+     "chr6H": "OX459928.1",
+     "chr7H": "OX459929.1"
+    },
+    "Aizu6": {
+     "chr1H": "OX459909.1",
+     "chr2H": "OX459910.1",
+     "chr3H": "OX459911.1",
+     "chr4H": "OX459912.1",
+     "chr5H": "OX459913.1",
+     "chr6H": "OX459914.1",
+     "chr7H": "OX459915.1"
+    },
+    "Akashinriki": {
+     "chr1H": "OX459930.1",
+     "chr2H": "OX459931.1",
+     "chr3H": "OX459932.1",
+     "chr4H": "OX459933.1",
+     "chr5H": "OX459934.1",
+     "chr6H": "OX459935.1",
+     "chr7H": "OX459936.1"
+    },
+    "Barke": {
+     "chr1H": "OX459902.1",
+     "chr2H": "OX459903.1",
+     "chr3H": "OX459904.1",
+     "chr4H": "OX459905.1",
+     "chr5H": "OX459906.1",
+     "chr6H": "OX459907.1",
+     "chr7H": "OX459908.1"
+    },
+    "Bonus": {
+     "chr1H": "OX459916.1",
+     "chr2H": "OX459917.1",
+     "chr3H": "OX459918.1",
+     "chr4H": "OX459919.1",
+     "chr5H": "OX459920.1",
+     "chr6H": "OX459921.1",
+     "chr7H": "OX459922.1"
+    },
+    "Bowman": {
+     "chr1H": "OX460054.1",
+     "chr2H": "OX460055.1",
+     "chr3H": "OX460056.1",
+     "chr4H": "OX460057.1",
+     "chr5H": "OX460058.1",
+     "chr6H": "OX460059.1",
+     "chr7H": "OX460060.1"
+    },
+    "Chikurin_Ibaraki": {
+     "chr1H": "OX460019.1",
+     "chr2H": "OX460020.1",
+     "chr3H": "OX460021.1",
+     "chr4H": "OX460022.1",
+     "chr5H": "OX460023.1",
+     "chr6H": "OX460024.1",
+     "chr7H": "OX460025.1"
+    },
+    "FT11": {
+     "chr1H": "OX459970.1",
+     "chr2H": "OX459971.1",
+     "chr3H": "OX459972.1",
+     "chr4H": "OX459973.1",
+     "chr5H": "OX459974.1",
+     "chr6H": "OX459975.1",
+     "chr7H": "OX459976.1"
+    },
+    "FT144": {
+     "chr1H": "OX460026.1",
+     "chr2H": "OX460027.1",
+     "chr3H": "OX460028.1",
+     "chr4H": "OX460029.1",
+     "chr5H": "OX460030.1",
+     "chr6H": "OX460031.1",
+     "chr7H": "OX460032.1"
+    },
+    "FT262": {
+     "chr1H": "OX460005.1",
+     "chr2H": "OX460006.1",
+     "chr3H": "OX460007.1",
+     "chr4H": "OX460008.1",
+     "chr5H": "OX460009.1",
+     "chr6H": "OX460010.1",
+     "chr7H": "OX460011.1"
+    },
+    "FT286": {
+     "chr1H": "OX460040.1",
+     "chr2H": "OX460041.1",
+     "chr3H": "OX460042.1",
+     "chr4H": "OX460043.1",
+     "chr5H": "OX460044.1",
+     "chr6H": "OX460045.1",
+     "chr7H": "OX460046.1"
+    },
+    "FT333": {
+     "chr1H": "OX459991.1",
+     "chr2H": "OX459992.1",
+     "chr3H": "OX459993.1",
+     "chr4H": "OX459994.1",
+     "chr5H": "OX459995.1",
+     "chr6H": "OX459996.1",
+     "chr7H": "OX459997.1"
+    },
+    "FT628": {
+     "chr1H": "OX460082.1",
+     "chr2H": "OX460083.1",
+     "chr3H": "OX460084.1",
+     "chr4H": "OX460085.1",
+     "chr5H": "OX460086.1",
+     "chr6H": "OX460087.1",
+     "chr7H": "OX460088.1"
+    },
+    "FT67": {
+     "chr1H": "OX460089.1",
+     "chr2H": "OX460090.1",
+     "chr3H": "OX460091.1",
+     "chr4H": "OX460092.1",
+     "chr5H": "OX460093.1",
+     "chr6H": "OX460094.1",
+     "chr7H": "OX460095.1"
+    },
+    "FT880": {
+     "chr1H": "OX460047.1",
+     "chr2H": "OX460048.1",
+     "chr3H": "OX460049.1",
+     "chr4H": "OX460050.1",
+     "chr5H": "OX460051.1",
+     "chr6H": "OX460052.1",
+     "chr7H": "OX460053.1"
+    },
+    "Foma": {
+     "chr1H": "OX459984.1",
+     "chr2H": "OX459985.1",
+     "chr3H": "OX459986.1",
+     "chr4H": "OX459987.1",
+     "chr5H": "OX459988.1",
+     "chr6H": "OX459989.1",
+     "chr7H": "OX459990.1"
+    },
+    "Golden_Melon": {
+     "chr1H": "OX460067.1",
+     "chr2H": "OX460061.1",
+     "chr3H": "OX460062.1",
+     "chr4H": "OX460063.1",
+     "chr5H": "OX460064.1",
+     "chr6H": "OX460065.1",
+     "chr7H": "OX460066.1"
+    },
+    "Golden_Promise": {
+     "chr1H": "OX460033.1",
+     "chr2H": "OX460034.1",
+     "chr3H": "OX460035.1",
+     "chr4H": "OX460036.1",
+     "chr5H": "OX460037.1",
+     "chr6H": "OX460038.1",
+     "chr7H": "OX460039.1"
+    },
+    "HID055": {
+     "chr1H": "OX590741.1",
+     "chr2H": "OX590742.1",
+     "chr3H": "OX590743.1",
+     "chr4H": "OX590744.1",
+     "chr5H": "OX590745.1",
+     "chr6H": "OX590746.1",
+     "chr7H": "OX590747.1"
+    },
+    "HID101": {
+     "chr1H": "OX590734.1",
+     "chr2H": "OX590735.1",
+     "chr3H": "OX590736.1",
+     "chr4H": "OX590737.1",
+     "chr5H": "OX590738.1",
+     "chr6H": "OX590739.1",
+     "chr7H": "OX590740.1"
+    },
+    "HID249": {
+     "chr1H": "OX590762.1",
+     "chr2H": "OX590763.1",
+     "chr3H": "OX590764.1",
+     "chr4H": "OX590765.1",
+     "chr5H": "OX590766.1",
+     "chr6H": "OX590767.1",
+     "chr7H": "OX590768.1"
+    },
+    "HID357": {
+     "chr1H": "OX590748.1",
+     "chr2H": "OX590749.1",
+     "chr3H": "OX590750.1",
+     "chr4H": "OX590751.1",
+     "chr5H": "OX590752.1",
+     "chr6H": "OX590753.1",
+     "chr7H": "OX590754.1"
+    },
+    "HID380": {
+     "chr1H": "OX590755.1",
+     "chr2H": "OX590756.1",
+     "chr3H": "OX590757.1",
+     "chr4H": "OX590758.1",
+     "chr5H": "OX590759.1",
+     "chr6H": "OX590760.1",
+     "chr7H": "OX590761.1"
+    },
+    "HOR_10096": {
+     "chr1H": "OX460271.1",
+     "chr2H": "OX460272.1",
+     "chr3H": "OX460273.1",
+     "chr4H": "OX460274.1",
+     "chr5H": "OX460275.1",
+     "chr6H": "OX460276.1",
+     "chr7H": "OX460277.1"
+    },
+    "HOR_10350": {
+     "chr1H": "OX460194.1",
+     "chr2H": "OX460195.1",
+     "chr3H": "OX460196.1",
+     "chr4H": "OX460197.1",
+     "chr5H": "OX460198.1",
+     "chr6H": "OX460199.1",
+     "chr7H": "OX460200.1"
+    },
+    "HOR_10892": {
+     "chr1H": "OX460110.1",
+     "chr2H": "OX460111.1",
+     "chr3H": "OX460112.1",
+     "chr4H": "OX460113.1",
+     "chr5H": "OX460114.1",
+     "chr6H": "OX460115.1",
+     "chr7H": "OX460116.1"
+    },
+    "HOR_1168": {
+     "chr1H": "OX460229.1",
+     "chr2H": "OX460230.1",
+     "chr3H": "OX460231.1",
+     "chr4H": "OX460232.1",
+     "chr5H": "OX460233.1",
+     "chr6H": "OX460234.1",
+     "chr7H": "OX460235.1"
+    },
+    "HOR_12184": {
+     "chr1H": "OX460222.1",
+     "chr2H": "OX460223.1",
+     "chr3H": "OX460224.1",
+     "chr4H": "OX460225.1",
+     "chr5H": "OX460226.1",
+     "chr6H": "OX460227.1",
+     "chr7H": "OX460228.1"
+    },
+    "HOR_12541": {
+     "chr1H": "OX460131.1",
+     "chr2H": "OX460132.1",
+     "chr3H": "OX460133.1",
+     "chr4H": "OX460134.1",
+     "chr5H": "OX460135.1",
+     "chr6H": "OX460136.1",
+     "chr7H": "OX460137.1"
+    },
+    "HOR_13594": {
+     "chr1H": "OX460299.1",
+     "chr2H": "OX460300.1",
+     "chr3H": "OX460301.1",
+     "chr4H": "OX460302.1",
+     "chr5H": "OX460303.1",
+     "chr6H": "OX460304.1",
+     "chr7H": "OX460305.1"
+    },
+    "HOR_13663": {
+     "chr1H": "OX460152.1",
+     "chr2H": "OX460153.1",
+     "chr3H": "OX460154.1",
+     "chr4H": "OX460155.1",
+     "chr5H": "OX460156.1",
+     "chr6H": "OX460157.1",
+     "chr7H": "OX460158.1"
+    },
+    "HOR_13821": {
+     "chr1H": "OX460173.1",
+     "chr2H": "OX460174.1",
+     "chr3H": "OX460175.1",
+     "chr4H": "OX460176.1",
+     "chr5H": "OX460177.1",
+     "chr6H": "OX460178.1",
+     "chr7H": "OX460179.1"
+    },
+    "HOR_13942": {
+     "chr1H": "OX460096.1",
+     "chr2H": "OX460101.1",
+     "chr3H": "OX460097.1",
+     "chr4H": "OX460098.1",
+     "chr5H": "OX460099.1",
+     "chr6H": "OX460100.1",
+     "chr7H": "OX460102.1"
+    },
+    "HOR_14061": {
+     "chr1H": "OX460180.1",
+     "chr2H": "OX460181.1",
+     "chr3H": "OX460182.1",
+     "chr4H": "OX460183.1",
+     "chr5H": "OX460184.1",
+     "chr6H": "OX460185.1",
+     "chr7H": "OX460186.1"
+    },
+    "HOR_14121": {
+     "chr1H": "OX460187.1",
+     "chr2H": "OX460188.1",
+     "chr3H": "OX460189.1",
+     "chr4H": "OX460190.1",
+     "chr5H": "OX460191.1",
+     "chr6H": "OX460192.1",
+     "chr7H": "OX460193.1"
+    },
+    "HOR_14273": {
+     "chr1H": "OX460257.1",
+     "chr2H": "OX460258.1",
+     "chr3H": "OX460259.1",
+     "chr4H": "OX460260.1",
+     "chr5H": "OX460261.1",
+     "chr6H": "OX460262.1",
+     "chr7H": "OX460263.1"
+    },
+    "HOR_1702": {
+     "chr1H": "OX460201.1",
+     "chr2H": "OX460202.1",
+     "chr3H": "OX460203.1",
+     "chr4H": "OX460204.1",
+     "chr5H": "OX460205.1",
+     "chr6H": "OX460206.1",
+     "chr7H": "OX460207.1"
+    },
+    "HOR_18321": {
+     "chr1H": "OX460250.1",
+     "chr2H": "OX460251.1",
+     "chr3H": "OX460252.1",
+     "chr4H": "OX460253.1",
+     "chr5H": "OX460254.1",
+     "chr6H": "OX460255.1",
+     "chr7H": "OX460256.1"
+    },
+    "HOR_19184": {
+     "chr1H": "OX460215.1",
+     "chr2H": "OX460216.1",
+     "chr3H": "OX460217.1",
+     "chr4H": "OX460218.1",
+     "chr5H": "OX460219.1",
+     "chr6H": "OX460220.1",
+     "chr7H": "OX460221.1"
+    },
+    "HOR_21256": {
+     "chr1H": "OX460124.1",
+     "chr2H": "OX460125.1",
+     "chr3H": "OX460126.1",
+     "chr4H": "OX460127.1",
+     "chr5H": "OX460128.1",
+     "chr6H": "OX460129.1",
+     "chr7H": "OX460130.1"
+    },
+    "HOR_21322": {
+     "chr1H": "OX460159.1",
+     "chr2H": "OX460160.1",
+     "chr3H": "OX460161.1",
+     "chr4H": "OX460162.1",
+     "chr5H": "OX460163.1",
+     "chr6H": "OX460164.1",
+     "chr7H": "OX460165.1"
+    },
+    "HOR_21595": {
+     "chr1H": "OX460243.1",
+     "chr2H": "OX460244.1",
+     "chr3H": "OX460245.1",
+     "chr4H": "OX460246.1",
+     "chr5H": "OX460247.1",
+     "chr6H": "OX460248.1",
+     "chr7H": "OX460249.1"
+    },
+    "HOR_21599": {
+     "chr1H": "OX460264.1",
+     "chr2H": "OX460265.1",
+     "chr3H": "OX460266.1",
+     "chr4H": "OX460267.1",
+     "chr5H": "OX460268.1",
+     "chr6H": "OX460269.1",
+     "chr7H": "OX460270.1"
+    },
+    "HOR_2180": {
+     "chr1H": "OX460117.1",
+     "chr2H": "OX460118.1",
+     "chr3H": "OX460119.1",
+     "chr4H": "OX460120.1",
+     "chr5H": "OX460121.1",
+     "chr6H": "OX460122.1",
+     "chr7H": "OX460123.1"
+    },
+    "HOR_2779": {
+     "chr1H": "OX460208.1",
+     "chr2H": "OX460209.1",
+     "chr3H": "OX460210.1",
+     "chr4H": "OX460211.1",
+     "chr5H": "OX460212.1",
+     "chr6H": "OX460213.1",
+     "chr7H": "OX460214.1"
+    },
+    "HOR_2830": {
+     "chr1H": "OX460236.1",
+     "chr2H": "OX460237.1",
+     "chr3H": "OX460238.1",
+     "chr4H": "OX460239.1",
+     "chr5H": "OX460240.1",
+     "chr6H": "OX460241.1",
+     "chr7H": "OX460242.1"
+    },
+    "HOR_3081": {
+     "chr1H": "OX460145.1",
+     "chr2H": "OX460146.1",
+     "chr3H": "OX460147.1",
+     "chr4H": "OX460148.1",
+     "chr5H": "OX460149.1",
+     "chr6H": "OX460150.1",
+     "chr7H": "OX460151.1"
+    },
+    "HOR_3365": {
+     "chr1H": "OX460306.1",
+     "chr2H": "OX460307.1",
+     "chr3H": "OX460308.1",
+     "chr4H": "OX460309.1",
+     "chr5H": "OX460310.1",
+     "chr6H": "OX460311.1",
+     "chr7H": "OX460312.1"
+    },
+    "HOR_3474": {
+     "chr1H": "OX460292.1",
+     "chr2H": "OX460293.1",
+     "chr3H": "OX460294.1",
+     "chr4H": "OX460295.1",
+     "chr5H": "OX460296.1",
+     "chr6H": "OX460297.1",
+     "chr7H": "OX460298.1"
+    },
+    "HOR_4224": {
+     "chr1H": "OX460278.1",
+     "chr2H": "OX460279.1",
+     "chr3H": "OX460280.1",
+     "chr4H": "OX460281.1",
+     "chr5H": "OX460282.1",
+     "chr6H": "OX460283.1",
+     "chr7H": "OX460284.1"
+    },
+    "HOR_495": {
+     "chr1H": "OX460285.1",
+     "chr2H": "OX460286.1",
+     "chr3H": "OX460287.1",
+     "chr4H": "OX460288.1",
+     "chr5H": "OX460289.1",
+     "chr6H": "OX460290.1",
+     "chr7H": "OX460291.1"
+    },
+    "HOR_6220": {
+     "chr1H": "OX460138.1",
+     "chr2H": "OX460139.1",
+     "chr3H": "OX460140.1",
+     "chr4H": "OX460141.1",
+     "chr5H": "OX460142.1",
+     "chr6H": "OX460143.1",
+     "chr7H": "OX460144.1"
+    },
+    "HOR_7172": {
+     "chr1H": "OX460166.1",
+     "chr2H": "OX460167.1",
+     "chr3H": "OX460168.1",
+     "chr4H": "OX460169.1",
+     "chr5H": "OX460170.1",
+     "chr6H": "OX460171.1",
+     "chr7H": "OX460172.1"
+    },
+    "HOR_7385": {
+     "chr1H": "OX460103.1",
+     "chr2H": "OX460104.1",
+     "chr3H": "OX460105.1",
+     "chr4H": "OX460106.1",
+     "chr5H": "OX460107.1",
+     "chr6H": "OX460108.1",
+     "chr7H": "OX460109.1"
+    },
+    "HOR_7552": {
+     "chr1H": "OX638653.1",
+     "chr2H": "OX638654.1",
+     "chr3H": "OX638655.1",
+     "chr4H": "OX638656.1",
+     "chr5H": "OX638657.1",
+     "chr6H": "OX638658.1",
+     "chr7H": "OX638659.1"
+    },
+    "HOR_8117": {
+     "chr1H": "OX638756.1",
+     "chr2H": "OX638757.1",
+     "chr3H": "OX638758.1",
+     "chr4H": "OX638759.1",
+     "chr5H": "OX638760.1",
+     "chr6H": "OX638761.1",
+     "chr7H": "OX638762.1"
+    },
+    "HOR_8148": {
+     "chr1H": "OX638805.1",
+     "chr2H": "OX638806.1",
+     "chr3H": "OX638807.1",
+     "chr4H": "OX638808.1",
+     "chr5H": "OX638809.1",
+     "chr6H": "OX638810.1",
+     "chr7H": "OX638811.1"
+    },
+    "HOR_9043": {
+     "chr1H": "OX638749.1",
+     "chr2H": "OX638750.1",
+     "chr3H": "OX638751.1",
+     "chr4H": "OX638752.1",
+     "chr5H": "OX638753.1",
+     "chr6H": "OX638754.1",
+     "chr7H": "OX638755.1"
+    },
+    "HOR_9972": {
+     "chr1H": "OX638819.1",
+     "chr2H": "OX638820.1",
+     "chr3H": "OX638821.1",
+     "chr4H": "OX638822.1",
+     "chr5H": "OX638823.1",
+     "chr6H": "OX638824.1",
+     "chr7H": "OX638825.1"
+    },
+    "Hockett": {
+     "chr1H": "OX459998.1",
+     "chr2H": "OX459999.1",
+     "chr3H": "OX460000.1",
+     "chr4H": "OX460001.1",
+     "chr5H": "OX460002.1",
+     "chr6H": "OX460003.1",
+     "chr7H": "OX460004.1"
+    },
+    "Igri": {
+     "chr1H": "OX638791.1",
+     "chr2H": "OX638792.1",
+     "chr3H": "OX638793.1",
+     "chr4H": "OX638794.1",
+     "chr5H": "OX638795.1",
+     "chr6H": "OX638796.1",
+     "chr7H": "OX638797.1"
+    },
+    "Maximus": {
+     "chr1H": "OX460075.1",
+     "chr2H": "OX460076.1",
+     "chr3H": "OX460077.1",
+     "chr4H": "OX460078.1",
+     "chr5H": "OX460079.1",
+     "chr6H": "OX460080.1",
+     "chr7H": "OX460081.1"
+    },
+    "MorexV3": {
+     "chr1H": "LR890096.1",
+     "chr2H": "LR890097.1",
+     "chr3H": "LR890098.1",
+     "chr4H": "LR890099.1",
+     "chr5H": "LR890100.1",
+     "chr6H": "LR890101.1",
+     "chr7H": "LR890102.1"
+    },
+    "OUN333": {
+     "chr1H": "OX638784.1",
+     "chr2H": "OX638785.1",
+     "chr3H": "OX638786.1",
+     "chr4H": "OX638787.1",
+     "chr5H": "OX638788.1",
+     "chr6H": "OX638789.1",
+     "chr7H": "OX638790.1"
+    },
+    "RGT_Planet": {
+     "chr1H": "OX459977.1",
+     "chr2H": "OX459978.1",
+     "chr3H": "OX459979.1",
+     "chr4H": "OX459980.1",
+     "chr5H": "OX459981.1",
+     "chr6H": "OX459982.1",
+     "chr7H": "OX459983.1"
+    },
+    "WBDC_078": {
+     "chr1H": "OX638770.1",
+     "chr2H": "OX638771.1",
+     "chr3H": "OX638772.1",
+     "chr4H": "OX638773.1",
+     "chr5H": "OX638774.1",
+     "chr6H": "OX638775.1",
+     "chr7H": "OX638776.1"
+    },
+    "WBDC_103": {
+     "chr1H": "OX638826.1",
+     "chr2H": "OX638827.1",
+     "chr3H": "OX638828.1",
+     "chr4H": "OX638829.1",
+     "chr5H": "OX638830.1",
+     "chr6H": "OX638831.1",
+     "chr7H": "OX638832.1"
+    },
+    "WBDC_133": {
+     "chr1H": "OX638798.1",
+     "chr2H": "OX638799.1",
+     "chr3H": "OX638800.1",
+     "chr4H": "OX638801.1",
+     "chr5H": "OX638802.1",
+     "chr6H": "OX638803.1",
+     "chr7H": "OX638804.1"
+    },
+    "WBDC_184": {
+     "chr1H": "OX638812.1",
+     "chr2H": "OX638813.1",
+     "chr3H": "OX638814.1",
+     "chr4H": "OX638815.1",
+     "chr5H": "OX638816.1",
+     "chr6H": "OX638817.1",
+     "chr7H": "OX638818.1"
+    },
+    "WBDC_199": {
+     "chr1H": "OX638742.1",
+     "chr2H": "OX638743.1",
+     "chr3H": "OX638744.1",
+     "chr4H": "OX638745.1",
+     "chr5H": "OX638746.1",
+     "chr6H": "OX638747.1",
+     "chr7H": "OX638748.1"
+    },
+    "WBDC_207": {
+     "chr1H": "OX638763.1",
+     "chr2H": "OX638764.1",
+     "chr3H": "OX638765.1",
+     "chr4H": "OX638766.1",
+     "chr5H": "OX638767.1",
+     "chr6H": "OX638768.1",
+     "chr7H": "OX638769.1"
+    },
+    "WBDC_237": {
+     "chr1H": "OX638777.1",
+     "chr2H": "OX638778.1",
+     "chr3H": "OX638779.1",
+     "chr4H": "OX638780.1",
+     "chr5H": "OX638781.1",
+     "chr6H": "OX638782.1",
+     "chr7H": "OX638783.1"
+    },
+    "WBDC_348": {
+     "chr1H": "OX638875.1",
+     "chr2H": "OX638876.1",
+     "chr3H": "OX638877.1",
+     "chr4H": "OX638878.1",
+     "chr5H": "OX638879.1",
+     "chr6H": "OX638880.1",
+     "chr7H": "OX638881.1"
+    },
+    "WBDC_349": {
+     "chr1H": "OX638868.1",
+     "chr2H": "OX638869.1",
+     "chr3H": "OX638870.1",
+     "chr4H": "OX638871.1",
+     "chr5H": "OX638872.1",
+     "chr6H": "OX638873.1",
+     "chr7H": "OX638874.1"
+    },
+    "ZDM01467": {
+     "chr1H": "OX460012.1",
+     "chr2H": "OX460013.1",
+     "chr3H": "OX460014.1",
+     "chr4H": "OX460015.1",
+     "chr5H": "OX460016.1",
+     "chr6H": "OX460017.1",
+     "chr7H": "OX460018.1"
+    },
+    "ZDM02064": {
+     "chr1H": "OX460068.1",
+     "chr2H": "OX460069.1",
+     "chr3H": "OX460070.1",
+     "chr4H": "OX460071.1",
+     "chr5H": "OX460072.1",
+     "chr6H": "OX460073.1",
+     "chr7H": "OX460074.1"
+    }
+   },
+   "synonyms": {
+    "B1K-04-12": "FT11",
+    "Chiba": "ZDM02064",
+    "Du_Li_Huang": "ZDM01467",
+    "GoldenPromise": "Golden_Promise",
+    "Planet": "RGT_Planet"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 4.73
+   },
+   "built": "2026-12-23 14:41"
   },
   {
    "id": "Pan20_mmap_pro",
+   "barleygraph": "Pan20_mmap_pro",
    "label": "Pan20 (Barley, mmap_proali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -479,11 +1173,6 @@
     "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)",
     "built": "2026-02-13"
    },
-   "source_type": "phg",
-   "stats": {
-    "placeholder_pct": 4.25
-   },
-   "built": "2026-12-22 13:26",
    "reference_paper": {
     "text": "bioRxiv preprint (2026)",
     "url": "https://doi.org/10.64898/2026.08.06.741139"
@@ -494,10 +1183,204 @@
      "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
     }
    ],
-   "barleygraph": "Pan20_mmap_pro"
+   "accessions": {
+    "Akashinriki": {
+     "chr1H": "OX459930.1",
+     "chr2H": "OX459931.1",
+     "chr3H": "OX459932.1",
+     "chr4H": "OX459933.1",
+     "chr5H": "OX459934.1",
+     "chr6H": "OX459935.1",
+     "chr7H": "OX459936.1"
+    },
+    "B1K-04-12": {
+     "chr1H": "OX459970.1",
+     "chr2H": "OX459971.1",
+     "chr3H": "OX459972.1",
+     "chr4H": "OX459973.1",
+     "chr5H": "OX459974.1",
+     "chr6H": "OX459975.1",
+     "chr7H": "OX459976.1"
+    },
+    "Barke": {
+     "chr1H": "OX459902.1",
+     "chr2H": "OX459903.1",
+     "chr3H": "OX459904.1",
+     "chr4H": "OX459905.1",
+     "chr5H": "OX459906.1",
+     "chr6H": "OX459907.1",
+     "chr7H": "OX459908.1"
+    },
+    "Chiba": {
+     "chr1H": "OX460068.1",
+     "chr2H": "OX460069.1",
+     "chr3H": "OX460070.1",
+     "chr4H": "OX460071.1",
+     "chr5H": "OX460072.1",
+     "chr6H": "OX460073.1",
+     "chr7H": "OX460074.1"
+    },
+    "Du_Li_Huang": {
+     "chr1H": "OX460012.1",
+     "chr2H": "OX460013.1",
+     "chr3H": "OX460014.1",
+     "chr4H": "OX460015.1",
+     "chr5H": "OX460016.1",
+     "chr6H": "OX460017.1",
+     "chr7H": "OX460018.1"
+    },
+    "GoldenPromise": {
+     "chr1H": "OX460033.1",
+     "chr2H": "OX460034.1",
+     "chr3H": "OX460035.1",
+     "chr4H": "OX460036.1",
+     "chr5H": "OX460037.1",
+     "chr6H": "OX460038.1",
+     "chr7H": "OX460039.1"
+    },
+    "HOR_10350": {
+     "chr1H": "LR828094.1",
+     "chr2H": "LR828095.1",
+     "chr3H": "LR828096.1",
+     "chr4H": "LR828097.1",
+     "chr5H": "LR828098.1",
+     "chr6H": "LR828099.1",
+     "chr7H": "LR828100.1"
+    },
+    "HOR_13821": {
+     "chr1H": "OX460173.1",
+     "chr2H": "OX460174.1",
+     "chr3H": "OX460175.1",
+     "chr4H": "OX460176.1",
+     "chr5H": "OX460177.1",
+     "chr6H": "OX460178.1",
+     "chr7H": "OX460179.1"
+    },
+    "HOR_13942": {
+     "chr1H": "OX460096.1",
+     "chr2H": "OX460101.1",
+     "chr3H": "OX460097.1",
+     "chr4H": "OX460098.1",
+     "chr5H": "OX460099.1",
+     "chr6H": "OX460100.1",
+     "chr7H": "OX460102.1"
+    },
+    "HOR_21599": {
+     "chr1H": "OX460264.1",
+     "chr2H": "OX460265.1",
+     "chr3H": "OX460266.1",
+     "chr4H": "OX460267.1",
+     "chr5H": "OX460268.1",
+     "chr6H": "OX460269.1",
+     "chr7H": "OX460270.1"
+    },
+    "HOR_3081": {
+     "chr1H": "OX460145.1",
+     "chr2H": "OX460146.1",
+     "chr3H": "OX460147.1",
+     "chr4H": "OX460148.1",
+     "chr5H": "OX460149.1",
+     "chr6H": "OX460150.1",
+     "chr7H": "OX460151.1"
+    },
+    "HOR_3365": {
+     "chr1H": "OX460306.1",
+     "chr2H": "OX460307.1",
+     "chr3H": "OX460308.1",
+     "chr4H": "OX460309.1",
+     "chr5H": "OX460310.1",
+     "chr6H": "OX460311.1",
+     "chr7H": "OX460312.1"
+    },
+    "HOR_7552": {
+     "chr1H": "OX638653.1",
+     "chr2H": "OX638654.1",
+     "chr3H": "OX638655.1",
+     "chr4H": "OX638656.1",
+     "chr5H": "OX638657.1",
+     "chr6H": "OX638658.1",
+     "chr7H": "OX638659.1"
+    },
+    "HOR_8148": {
+     "chr1H": "OX638805.1",
+     "chr2H": "OX638806.1",
+     "chr3H": "OX638807.1",
+     "chr4H": "OX638808.1",
+     "chr5H": "OX638809.1",
+     "chr6H": "OX638810.1",
+     "chr7H": "OX638811.1"
+    },
+    "HOR_9043": {
+     "chr1H": "OX638749.1",
+     "chr2H": "OX638750.1",
+     "chr3H": "OX638751.1",
+     "chr4H": "OX638752.1",
+     "chr5H": "OX638753.1",
+     "chr6H": "OX638754.1",
+     "chr7H": "OX638755.1"
+    },
+    "Hockett": {
+     "chr1H": "OX459998.1",
+     "chr2H": "OX459999.1",
+     "chr3H": "OX460000.1",
+     "chr4H": "OX460001.1",
+     "chr5H": "OX460002.1",
+     "chr6H": "OX460003.1",
+     "chr7H": "OX460004.1"
+    },
+    "Igri": {
+     "chr1H": "OX638791.1",
+     "chr2H": "OX638792.1",
+     "chr3H": "OX638793.1",
+     "chr4H": "OX638794.1",
+     "chr5H": "OX638795.1",
+     "chr6H": "OX638796.1",
+     "chr7H": "OX638797.1"
+    },
+    "MorexV3": {
+     "chr1H": "LR890096.1",
+     "chr2H": "LR890097.1",
+     "chr3H": "LR890098.1",
+     "chr4H": "LR890099.1",
+     "chr5H": "LR890100.1",
+     "chr6H": "LR890101.1",
+     "chr7H": "LR890102.1"
+    },
+    "OUN333": {
+     "chr1H": "OX638784.1",
+     "chr2H": "OX638785.1",
+     "chr3H": "OX638786.1",
+     "chr4H": "OX638787.1",
+     "chr5H": "OX638788.1",
+     "chr6H": "OX638789.1",
+     "chr7H": "OX638790.1"
+    },
+    "Planet": {
+     "chr1H": "OX459977.1",
+     "chr2H": "OX459978.1",
+     "chr3H": "OX459979.1",
+     "chr4H": "OX459980.1",
+     "chr5H": "OX459981.1",
+     "chr6H": "OX459982.1",
+     "chr7H": "OX459983.1"
+    }
+   },
+   "synonyms": {
+    "FT11": "B1K-04-12",
+    "ZDM02064": "Chiba",
+    "ZDM01467": "Du_Li_Huang",
+    "Golden_Promise": "GoldenPromise",
+    "RGT_Planet": "Planet"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 4.25
+   },
+   "built": "2026-12-23 14:43"
   },
   {
    "id": "Pan20_gmap_geno",
+   "barleygraph": "Pan20_gmap_geno",
    "label": "Pan20 (Barley, gmap_genoali)",
    "species": "Hordeum vulgare",
    "reference": "MorexV3",
@@ -670,11 +1553,6 @@
     "ranges": "MorexV3 high-confidence genes on chr1H-7H (64,286 ranges)",
     "built": "2026-03-23"
    },
-   "source_type": "phg",
-   "stats": {
-    "placeholder_pct": 3.73
-   },
-   "built": "2026-12-22 13:27",
    "reference_paper": {
     "text": "bioRxiv preprint (2026)",
     "url": "https://doi.org/10.64898/2026.08.06.741139"
@@ -685,7 +1563,200 @@
      "url": "https://github.com/eead-csic-compbio/barleygraph/blob/main/graphs/PHG_Pan20_database.config"
     }
    ],
-   "barleygraph": "Pan20_gmap_geno"
+   "accessions": {
+    "Akashinriki": {
+     "chr1H": "OX459930.1",
+     "chr2H": "OX459931.1",
+     "chr3H": "OX459932.1",
+     "chr4H": "OX459933.1",
+     "chr5H": "OX459934.1",
+     "chr6H": "OX459935.1",
+     "chr7H": "OX459936.1"
+    },
+    "B1K-04-12": {
+     "chr1H": "OX459970.1",
+     "chr2H": "OX459971.1",
+     "chr3H": "OX459972.1",
+     "chr4H": "OX459973.1",
+     "chr5H": "OX459974.1",
+     "chr6H": "OX459975.1",
+     "chr7H": "OX459976.1"
+    },
+    "Barke": {
+     "chr1H": "OX459902.1",
+     "chr2H": "OX459903.1",
+     "chr3H": "OX459904.1",
+     "chr4H": "OX459905.1",
+     "chr5H": "OX459906.1",
+     "chr6H": "OX459907.1",
+     "chr7H": "OX459908.1"
+    },
+    "Chiba": {
+     "chr1H": "OX460068.1",
+     "chr2H": "OX460069.1",
+     "chr3H": "OX460070.1",
+     "chr4H": "OX460071.1",
+     "chr5H": "OX460072.1",
+     "chr6H": "OX460073.1",
+     "chr7H": "OX460074.1"
+    },
+    "Du_Li_Huang": {
+     "chr1H": "OX460012.1",
+     "chr2H": "OX460013.1",
+     "chr3H": "OX460014.1",
+     "chr4H": "OX460015.1",
+     "chr5H": "OX460016.1",
+     "chr6H": "OX460017.1",
+     "chr7H": "OX460018.1"
+    },
+    "GoldenPromise": {
+     "chr1H": "OX460033.1",
+     "chr2H": "OX460034.1",
+     "chr3H": "OX460035.1",
+     "chr4H": "OX460036.1",
+     "chr5H": "OX460037.1",
+     "chr6H": "OX460038.1",
+     "chr7H": "OX460039.1"
+    },
+    "HOR_10350": {
+     "chr1H": "LR828094.1",
+     "chr2H": "LR828095.1",
+     "chr3H": "LR828096.1",
+     "chr4H": "LR828097.1",
+     "chr5H": "LR828098.1",
+     "chr6H": "LR828099.1",
+     "chr7H": "LR828100.1"
+    },
+    "HOR_13821": {
+     "chr1H": "OX460173.1",
+     "chr2H": "OX460174.1",
+     "chr3H": "OX460175.1",
+     "chr4H": "OX460176.1",
+     "chr5H": "OX460177.1",
+     "chr6H": "OX460178.1",
+     "chr7H": "OX460179.1"
+    },
+    "HOR_13942": {
+     "chr1H": "OX460096.1",
+     "chr2H": "OX460101.1",
+     "chr3H": "OX460097.1",
+     "chr4H": "OX460098.1",
+     "chr5H": "OX460099.1",
+     "chr6H": "OX460100.1",
+     "chr7H": "OX460102.1"
+    },
+    "HOR_21599": {
+     "chr1H": "OX460264.1",
+     "chr2H": "OX460265.1",
+     "chr3H": "OX460266.1",
+     "chr4H": "OX460267.1",
+     "chr5H": "OX460268.1",
+     "chr6H": "OX460269.1",
+     "chr7H": "OX460270.1"
+    },
+    "HOR_3081": {
+     "chr1H": "OX460145.1",
+     "chr2H": "OX460146.1",
+     "chr3H": "OX460147.1",
+     "chr4H": "OX460148.1",
+     "chr5H": "OX460149.1",
+     "chr6H": "OX460150.1",
+     "chr7H": "OX460151.1"
+    },
+    "HOR_3365": {
+     "chr1H": "OX460306.1",
+     "chr2H": "OX460307.1",
+     "chr3H": "OX460308.1",
+     "chr4H": "OX460309.1",
+     "chr5H": "OX460310.1",
+     "chr6H": "OX460311.1",
+     "chr7H": "OX460312.1"
+    },
+    "HOR_7552": {
+     "chr1H": "OX638653.1",
+     "chr2H": "OX638654.1",
+     "chr3H": "OX638655.1",
+     "chr4H": "OX638656.1",
+     "chr5H": "OX638657.1",
+     "chr6H": "OX638658.1",
+     "chr7H": "OX638659.1"
+    },
+    "HOR_8148": {
+     "chr1H": "OX638805.1",
+     "chr2H": "OX638806.1",
+     "chr3H": "OX638807.1",
+     "chr4H": "OX638808.1",
+     "chr5H": "OX638809.1",
+     "chr6H": "OX638810.1",
+     "chr7H": "OX638811.1"
+    },
+    "HOR_9043": {
+     "chr1H": "OX638749.1",
+     "chr2H": "OX638750.1",
+     "chr3H": "OX638751.1",
+     "chr4H": "OX638752.1",
+     "chr5H": "OX638753.1",
+     "chr6H": "OX638754.1",
+     "chr7H": "OX638755.1"
+    },
+    "Hockett": {
+     "chr1H": "OX459998.1",
+     "chr2H": "OX459999.1",
+     "chr3H": "OX460000.1",
+     "chr4H": "OX460001.1",
+     "chr5H": "OX460002.1",
+     "chr6H": "OX460003.1",
+     "chr7H": "OX460004.1"
+    },
+    "Igri": {
+     "chr1H": "OX638791.1",
+     "chr2H": "OX638792.1",
+     "chr3H": "OX638793.1",
+     "chr4H": "OX638794.1",
+     "chr5H": "OX638795.1",
+     "chr6H": "OX638796.1",
+     "chr7H": "OX638797.1"
+    },
+    "MorexV3": {
+     "chr1H": "LR890096.1",
+     "chr2H": "LR890097.1",
+     "chr3H": "LR890098.1",
+     "chr4H": "LR890099.1",
+     "chr5H": "LR890100.1",
+     "chr6H": "LR890101.1",
+     "chr7H": "LR890102.1"
+    },
+    "OUN333": {
+     "chr1H": "OX638784.1",
+     "chr2H": "OX638785.1",
+     "chr3H": "OX638786.1",
+     "chr4H": "OX638787.1",
+     "chr5H": "OX638788.1",
+     "chr6H": "OX638789.1",
+     "chr7H": "OX638790.1"
+    },
+    "Planet": {
+     "chr1H": "OX459977.1",
+     "chr2H": "OX459978.1",
+     "chr3H": "OX459979.1",
+     "chr4H": "OX459980.1",
+     "chr5H": "OX459981.1",
+     "chr6H": "OX459982.1",
+     "chr7H": "OX459983.1"
+    }
+   },
+   "synonyms": {
+    "FT11": "B1K-04-12",
+    "ZDM02064": "Chiba",
+    "ZDM01467": "Du_Li_Huang",
+    "Golden_Promise": "GoldenPromise",
+    "RGT_Planet": "Planet"
+   },
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 3.73
+   },
+   "built": "2026-12-23 14:44"
   },
   {
    "id": "Wheat30",
@@ -1013,7 +2084,9 @@
     "text": "Unpublished"
    },
    "data_sources": [],
-   "barleygraph": null
+   "barleygraph": null,
+   "accessions": null,
+   "synonyms": {}
   }
  ]
 }

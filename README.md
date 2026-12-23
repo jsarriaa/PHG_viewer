@@ -26,6 +26,11 @@ so switching between them in the viewer keeps the region. Graph ids are the grap
 | Pan76 | supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) | MorexV3 GFF, supplementary tables of the [article](https://doi.org/10.64898/2026.08.06.741139) |
 | Wheat30 | Unpublished | IW143 projected annotation (unpublished) |
 
+The exact assembly of each barley genome (ENA/NCBI accession) is in `assemblies` in `viewer_config.yaml`. Pan20 and
+Pan76 use the same assemblies except for HOR_10350 (2020 version in Pan20). Some genomes have another name in each
+graph: B1K-04-12 / FT11, Chiba / ZDM02064, Du_Li_Huang / ZDM01467, GoldenPromise / Golden_Promise, Planet / RGT_Planet
+(`genome_synonyms`; links and hits work with either).
+
 The **About** button in the viewer shows the publication, the data sources and how each graph was built
 (aligner, ranges, date).
 
@@ -37,6 +42,8 @@ The **About** button in the viewer shows the publication, the data sources and h
   the second (MorexV3: PanBarLex, then Ensembl Plants; PanBaRT20: the PanBaRT20 portal).
 - **Highlight Genomes**: follow the path of one or more genomes.
 - **Click a block** for the genomes in it, their strand and their own coordinates (with a copy button).
+- **FASTA** (in the block panel, barley graphs): the sequence of one genome, or of all the genomes in the block,
+  to copy (up to 10 kb) or download. It comes from NCBI or ENA and is checked against the hapID.
 - **Load alignment**: paste align2graph output rows, barleymap-style genome coordinates
   (`chr4H@HOR_2830:602386783-602388450(-)`) or reference regions (`chr2H:460536769-460539771`).
   The hits are marked on the graph and kept in the URL.
@@ -58,11 +65,12 @@ What the drawing means:
 viewer_config.yaml     what to build: graphs, sources, gene annotations, gene links, provenance (edit this)
 build_viewer_data.py   builds data/ from the config
 check_links.py         checks the gene links on a sample of genes
+check_sequences.py     checks that the assembly accessions of the config are the assemblies in each graph
 barleygraph_link.py    barleygraph graph names vs the config, and the viewer link of a barleygraph result row
 Makefile               build, tests and checks in one command
 index.html, css/, js/  the viewer (plain ES modules, no build step)
 data/                  generated: manifest.json and per graph/chromosome tiles (do not edit)
-sources/               gene tables used by the config (MorexV3 PGSB, PanBaRT20)
+sources/               gene tables used by the config (MorexV3 PGSB, PanBaRT20), chromosome accessions of the assemblies
 docs/barleygraph_integration_ideas.md   integration with barleygraph and the viewer URL parameters
 tests/                 unit tests of the build and layout check against the previous viewer
 ```
@@ -95,7 +103,9 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
        hapidranges: /path/to/output/hapIDranges.tsv     # phg sample-hapid-by-range (hapIDs per genome)
        ref_ranges: /path/to/output/ref_ranges.bed       # phg create-ranges
        hvcf_bed_dir: /path/to/vcf_dbs/hvcf_files        # *.h.bed: strands and each genome's coordinates
+                                                        # *.h.vcf.gz: the same for haplotypes stored in pieces
      annotations: [pgsb_morexv3, panbart20]
+     assemblies: barley_pan76                           # public assemblies, for the FASTA buttons (optional)
      reference_paper:                                   # shown in About (text only: "Unpublished")
        text: bioRxiv preprint (2026)
        url: https://doi.org/10.64898/2026.08.06.741139
@@ -117,6 +127,7 @@ Requirements: Python 3 with PyYAML. Node.js is only needed for `make parity`.
    ```bash
    make build GRAPH=Pan76_mmap_pro   # only this graph; the others keep their data
    make links                 # gene links work?
+   make sequences             # the FASTA accessions are the assemblies in the graph?
    make barleygraph           # every barleygraph graph has its viewer graph?
    make test
    ```

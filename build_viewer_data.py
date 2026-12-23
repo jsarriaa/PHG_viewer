@@ -29,6 +29,8 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 
 import yaml
@@ -37,6 +39,8 @@ UNALIGNED = "~"          # key of the merged placeholder segment of a block
 MIN_THICKNESS = 6        # layout constants, same as the viewer (js/render.js)
 THICKNESS_PER_SAMPLE = 2.666
 PIPE_GAP = 15
+# haplotype made of several regions, in the ALT lines of an h.vcf (the regions are then quoted)
+JOINED_RE = re.compile(r'SampleName=([^,>]+).*?Regions="([^"]+)".*?RefRange=([^:,>]+):(\d+)')
 
 
 def log(msg):
@@ -62,7 +66,7 @@ def clean_hash(h):
 # Both return, per chromosome, a dict:
 #   samples: [names]; cols: [(start, end)] 1-based inclusive;
 #   cells: per block, per sample, hash or None; strands: per block, string with one char per sample (+ - ?)
-#   coords: per block, per sample, (chr, start, end) or None   (only phg with beds)
+#   coords: per block, per sample, (chr, start, end[, regions]) or None   (only phg with beds)
 #   anno: per block, [gene names] from the ranges file (non-intergenic)
 
 def load_legacy_chrom(path):
@@ -123,10 +127,66 @@ def load_hvcf_beds(bed_dir, chrom_filter=None):
     return out
 
 
+def merge_regions(regions):
+    """[(chr, from, to)] in haplotype order (from > to: reverse strand) -> the same with contiguous
+    regions merged. PHG often writes one reverse region as its first base plus the rest."""
+    out = []
+    for chrom, b, e in regions:
+        if out and out[-1][0] == chrom:
+            _, pb, pe = out[-1]
+            if pb >= pe and b >= e and b == pe - 1:
+                out[-1] = (chrom, pb, e)
+                continue
+            if pb <= pe and b <= e and b == pe + 1:
+                out[-1] = (chrom, pb, e)
+                continue
+        out.append((chrom, b, e))
+    return out
+
+
+def load_joined_haplotypes(hvcf_dir, chrom_filter=None):
+    """Haplotypes made of several regions, from the ALT lines of *.h.vcf.gz (Regions="r1,r2,..."):
+    {(genome, ref_chr, ref_start): (chr, start, end, strand, [[from, to], ...])}.
+    hvcf2bed.py writes the reference coordinates for them in the .h.bed, so these replace the bed's."""
+    out = {}
+    files = sorted(glob.glob(os.path.join(hvcf_dir, "*.h.vcf.gz")))
+    for path in files:
+        with gzip.open(path, "rt") as f:
+            for line in f:
+                if not line.startswith("##"):
+                    break
+                m = JOINED_RE.search(line) if line.startswith("##ALT") else None
+                if not m:
+                    continue
+                genome, regions, ref_chr, ref_start = m.group(1), m.group(2), m.group(3), int(m.group(4))
+                if chrom_filter and ref_chr not in chrom_filter:
+                    continue
+                parts = []
+                for r in regions.split(","):
+                    c, se = r.rsplit(":", 1)
+                    b, e = se.split("-")
+                    parts.append((c, int(b), int(e)))
+                parts = merge_regions(parts)
+                if len({p[0] for p in parts}) != 1:
+                    continue
+                lo = min(min(b, e) for _, b, e in parts)
+                hi = max(max(b, e) for _, b, e in parts)
+                fwd = sum(e - b + 1 for _, b, e in parts if b <= e)
+                rev = sum(b - e + 1 for _, b, e in parts if b > e)
+                out[(genome, ref_chr, ref_start)] = (parts[0][0], lo, hi, "-" if rev > fwd else "+",
+                                                     [[b, e] for _, b, e in parts])
+    if files:
+        log(f"  read {len(files)} .h.vcf.gz files, {len(out):,} haplotypes made of joined regions")
+    return out
+
+
 def iter_phg_chroms(src, reference, chrom_filter=None):
     """Streams hapIDranges.tsv one chromosome at a time."""
     ref_ranges = load_ref_ranges(src["ref_ranges"])
     beds = load_hvcf_beds(src["hvcf_bed_dir"], chrom_filter) if src.get("hvcf_bed_dir") else None
+    joined = {}
+    if beds is not None:
+        joined = load_joined_haplotypes(src["hvcf_bed_dir"], chrom_filter)
     with open(src["hapidranges"]) as f:
         header = f.readline().rstrip("\n").split("\t")
         samples = header[3:]
@@ -162,9 +222,10 @@ def iter_phg_chroms(src, reference, chrom_filter=None):
                 if g == reference:
                     strand.append("+"); coords.append((chrom, start, end))
                 elif beds is not None:
-                    hit = beds.get((g, chrom, start))
+                    hit = joined.get((g, chrom, start)) or beds.get((g, chrom, start))
                     if hit:
-                        strand.append(hit[3]); coords.append(hit[:3])
+                        strand.append(hit[3])
+                        coords.append(hit[:3] + hit[4:])     # joined haplotypes carry their regions too
                     else:
                         strand.append("?"); coords.append(None)
                 else:
@@ -399,6 +460,8 @@ def build_chromosome(gid, chrom, chrom_data, settings, out_dir, reference):
                         x = chrom_data["coords"][c][i]
                         if x is None:
                             cc.append(0)
+                        elif len(x) > 3:                      # joined regions: [start, end, chr, regions]
+                            cc.append([x[1], x[2], x[0], x[3]])
                         elif x[0] == chrom:
                             cc.append([x[1], x[2]])
                         else:
@@ -500,12 +563,75 @@ def annotations_for_manifest(annotations):
     return out
 
 
-def refresh_manifest(manifest_path, conf, annotations):
+def chromosome_accessions(assembly, cache, cache_path):
+    """{chr1H: sequence accession} of an assembly (GCA_...), from ENA; kept in cache_path."""
+    if assembly not in cache:
+        url = f"https://www.ebi.ac.uk/ena/browser/api/xml/{assembly}"
+        with urllib.request.urlopen(url, timeout=60) as r:
+            root = ET.fromstring(r.read())
+        names = {c.findtext("NAME"): c.get("accession") for c in root.iter("CHROMOSOME")}
+        if not names:
+            raise SystemExit(f"{assembly}: ENA lists no chromosomes ({url})")
+        cache[assembly] = {n if n.lower().startswith("chr") else f"chr{n}": a for n, a in sorted(names.items())}
+        with open(cache_path, "w") as f:
+            f.write("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(cache.items())) + "\n}\n")
+        log(f"  {assembly}: {len(names)} chromosome accessions from ENA")
+    return cache[assembly]
+
+
+def assembly_set(conf, name):
+    """The assemblies set `name` with the sets it uses (`use:`) merged in."""
+    sets = conf.get("assemblies") or {}
+    if name not in sets:
+        raise SystemExit(f"assemblies set {name} not defined")
+    own = dict(sets[name])
+    base = own.pop("use", None)
+    return {**(assembly_set(conf, base) if base else {}), **own}
+
+
+def sequence_info(graph, samples, conf, repo_dir):
+    """For the manifest: accessions {genome: {chrom: accession}} of the graph's public assemblies (null if
+    the graph has none), and synonyms {other name: genome of this graph}."""
+    synonyms = {}
+    for names in conf.get("genome_synonyms") or []:
+        here = [n for n in names if n in samples]
+        if len(here) == 1:
+            synonyms.update({n: here[0] for n in names if n != here[0]})
+    if not graph.get("assemblies"):
+        return {"accessions": None, "synonyms": synonyms}
+    by_genome = assembly_set(conf, graph["assemblies"])
+    cache_path = os.path.join(repo_dir, "sources", "assembly_accessions.json")
+    cache = {}
+    if os.path.exists(cache_path):
+        with open(cache_path) as f:
+            cache = json.load(f)
+    accessions, missing = {}, []
+    for s in samples:
+        gca = by_genome.get(s) or next((by_genome[o] for o, here in synonyms.items() if here == s and o in by_genome), None)
+        if gca:
+            accessions[s] = chromosome_accessions(gca, cache, cache_path)
+        else:
+            missing.append(s)
+    if missing:
+        log(f"WARNING: {graph['id']}: no assembly accession (no FASTA button) for {', '.join(missing)}")
+    return {"accessions": accessions, "synonyms": synonyms}
+
+
+def viewer_settings(settings):
+    """Settings the browser needs."""
+    return {"tile_size": settings.get("tile_size", 1000), "preview_max_kb": settings.get("preview_max_kb", 10),
+            "download_max_mb": settings.get("download_max_mb", 100)}
+
+
+def refresh_manifest(manifest_path, conf, annotations, repo_dir):
     with open(manifest_path) as f:
         manifest = json.load(f)
     manifest["annotations"] = annotations_for_manifest(annotations)
-    manifest["sequence_service"] = conf.get("sequence_service") or None
-    manifest.setdefault("settings", {})["preview_max_kb"] = conf.get("settings", {}).get("preview_max_kb", 10)
+    manifest.pop("sequence_service", None)
+    built_tile_size = manifest.get("settings", {}).get("tile_size")
+    manifest["settings"] = viewer_settings(conf.get("settings", {}))
+    if built_tile_size:
+        manifest["settings"]["tile_size"] = built_tile_size
     by_id = {g["id"]: g for g in conf["graphs"]}
     for g in manifest["graphs"]:
         c = by_id.get(g["id"])
@@ -517,6 +643,7 @@ def refresh_manifest(manifest_path, conf, annotations):
             g["provenance"] = {k: str(v) for k, v in c.get("provenance", {}).items()}
             g["reference_paper"] = c.get("reference_paper")
             g["data_sources"] = c.get("data_sources", [])
+            g.update(sequence_info(c, g["samples"], conf, repo_dir))
     manifest["build_id"] = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     with open(manifest_path, "w") as f:
         json.dump(manifest, f, indent=1, ensure_ascii=False)
@@ -579,7 +706,7 @@ def main():
             old = {g["id"]: g for g in json.load(f).get("graphs", [])}
 
     if args.manifest_only:
-        refresh_manifest(manifest_path, conf, annotations)
+        refresh_manifest(manifest_path, conf, annotations, repo_dir)
         return
 
     warnings = []
@@ -637,6 +764,7 @@ def main():
             "provenance": {k: str(v) for k, v in graph.get("provenance", {}).items()},
             "reference_paper": graph.get("reference_paper"),
             "data_sources": graph.get("data_sources", []),
+            **sequence_info(graph, samples, conf, repo_dir),
             "source_type": src["type"],
             "stats": {"placeholder_pct": round(100 * tot["placeholder_placements"] / max(1, tot["placements"]), 2)},
             "built": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -651,10 +779,8 @@ def main():
             "build_id": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
             "built": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "builder_commit": commit,
-            "settings": {"tile_size": settings.get("tile_size", 1000),
-                         "preview_max_kb": settings.get("preview_max_kb", 10)},
+            "settings": viewer_settings(settings),
             "annotations": ann_out,
-            "sequence_service": conf.get("sequence_service") or None,
             "graphs": graphs_out,
         }
         os.makedirs(out_dir, exist_ok=True)

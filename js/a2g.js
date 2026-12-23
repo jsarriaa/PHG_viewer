@@ -4,7 +4,7 @@
 //   genome coordinates as in barleymap "other alignments" / graph_ranges: chr4H@HOR_2830:602386783-602388450(-)
 //   reference regions: chr2H:460536769-460539771
 //   any of the last two may carry a label: "VRN2|chr4H@HOR_2830:602386783-602388450(-)"
-import { state, loadTile, loadHashTile } from './data.js';
+import { state, loadTile, loadHashTile, genomeIndex } from './data.js';
 
 const GENOME_RE = /^(?:(.+?)\|)?([^@\s|]+)@([^:\s]+):(\d+)-(\d+)(?:\(([+\-.])\))?$/;
 const REGION_RE = /^(?:(.+?)\|)?([^@:\s|]+):([\d,]+)-([\d,]+)$/;
@@ -59,13 +59,6 @@ export function hitsToParam(hits) {
     }).join(';');
 }
 
-function sampleIndex(genome) {
-    const samples = state.graph.samples;
-    let i = samples.indexOf(genome);
-    if (i < 0) i = samples.findIndex(s => s.toLowerCase() === genome.toLowerCase());
-    return i;
-}
-
 // Finds the blocks of the current chromosome a hit falls on: sets hit.cols = [lo, hi] or hit.problem
 export async function resolveHit(hit) {
     const { starts, ends } = state.index;
@@ -78,7 +71,7 @@ export async function resolveHit(hit) {
         hit.cols = [Math.max(0, lo), Math.max(lo, hi)];
         return hit;
     }
-    const si = sampleIndex(hit.genome);
+    const si = genomeIndex(hit.genome);
     if (si < 0) { hit.problem = `genome ${hit.genome} is not in ${state.graph.id}`; hit.problemKind = 'genome'; return hit; }
     hit.sample = si;
     if (!state.index.has_coords) {

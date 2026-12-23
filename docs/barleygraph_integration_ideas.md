@@ -1,12 +1,12 @@
 # Ideas for integration in barleygraph
 
-Two ways to connect barleygraph (https://barleymap.eead.csic.es/barleymap/graph/) with the PHG viewer
-(https://jsarriaa.github.io/barleygraph_phg_viwer/), and the viewer URL they rely on.
+How to connect barleygraph (https://barleymap.eead.csic.es/barleymap/graph/) with the PHG viewer
+(https://jsarriaa.github.io/barleygraph_phg_viwer/), and the viewer URL it relies on.
 
 | Idea | barleygraph side | Viewer side | Status |
 |------|------------------|-------------|--------|
 | 1. "Graph viewer" link per marker | a GRAPH_VIEWER link next to FASTA, built from the result row as printed | ready (barleygraph graph names, `chr`, other alignments accepted as they are) | to propose |
-| 2. Block sequences (FASTA) | a small read-only sequence service on the AGC archives | FASTA window ready (spinner, preview, download); waits for the service | work in progress |
+| 2. Block sequences (FASTA) | nothing | done: sequences come from NCBI/ENA | solved without barleygraph |
 
 ## 1. "Graph viewer" link per marker
 
@@ -55,53 +55,25 @@ https://jsarriaa.github.io/barleygraph_phg_viwer/?Pan20_mmap_pro/chr4H/604175958
   "barleygraph graph" in About). `make barleygraph` reads the graph list of the barleygraph form and reports
   which ones the viewer has. A graph the viewer does not have yet opens with the message "Graph ... is not in
   this viewer yet".
+- Genomes with another name in the graph are recognised (`genome_synonyms` in `viewer_config.yaml`:
+  `Du_Li_Huang` in Pan20 is `ZDM01467` in Pan76).
 - Hits on genomes that are not in the graph are listed as not found, so a link never breaks. The VRN2 link
   is about 1 kB.
 - `make barleygraph-url G=Pan20_mmap_pro C=chr4H S=604175958 E=604219314 O="..."` prints the link for any
   row, for testing. The viewer writes its own address bar and "Copy link" in this same form.
 
-## 2. Block sequences (FASTA)
+## 2. Block sequences (FASTA): solved without barleygraph
 
-In the viewer, clicking a block lists the genomes in it with their own coordinates. Each genome, and the
-whole block, has a FASTA button that opens a window with:
+The first idea was a sequence service on the barleygraph server, reading the AGC archives. It is not needed:
+the barley graphs were built from public assemblies, so the viewer asks NCBI (or ENA, if NCBI fails) for the
+piece of chromosome of each block. Nothing has to be installed or changed in barleygraph.
 
-- the sequence and a Copy button, when it is up to `preview_max_kb` (10 kb, in `viewer_config.yaml`);
-- a notice that the preview is not available, when it is larger;
-- in all cases, a Download button that saves the FASTA.
-
-The viewer is a static site (GitHub Pages, 1 GB limit), so it cannot hold the sequences of every genome in
-every block. It needs a small read-only service on the barleygraph server, which already has the AGC
-archives. **Until it exists, the viewer's FASTA window shows a "work in progress" notice and its Copy and
-Download buttons are disabled.**
-
-Proposed service:
-
-```
-GET /barleymap/graph/sequence?graph=Pan76_mmap_pro&region=chr2H@Igri:457540995-457541997&region=chr2H@Barke:...
-```
-
-- returns FASTA as plain text, one record per `region`; with `&download=1` it adds
-  `Content-Disposition: attachment; filename="<graph>_<region>.fasta"`, so the Download button is a plain
-  link and the browser saves the file without the page holding it;
-- sends `Access-Control-Allow-Origin: *`, so the viewer page can call it;
-- caps the total length per request (e.g. 10 Mb) and the number of regions (e.g. 100);
-- runs `agc getctg -p <graph>.agc chr2H@Igri:457540994-457541996`: viewer coordinates (from the PHG
-  `.h.bed`/hvcf `Regions`) are 1-based inclusive, AGC ranges are 0-based, so both ends are shifted by 1.
-
-Measured on the 11 GB Pan76 archive: `agc getctg -p` returns a 1 kb block in 0.3 s with 230 MB of RAM
-(without `-p`, 4.5 s and 10.8 GB). The MD5 of a returned sequence equals the block's PHG hapID (checked on
-Igri chr2H:457540995-457541997, hapID `18aa901bc7c0298d255da989336bd5f4`), so the viewer can check every
-sequence it receives.
-
-When the service exists, its URL goes in `viewer_config.yaml` (`sequence_service`, then `make manifest`) and
-the viewer uses it. The viewer side is ready (tested against a mock service):
-
-- the preview is fetched only when the window is opened and the sequence is within `preview_max_kb`; a
-  spinner ("Loading the sequence from barleygraph…") shows meanwhile, and Copy is enabled when it arrives;
-- closing the window, or opening another one, cancels the request; no answer in 10 s shows an error;
-- nothing is fetched while browsing, and only the last 20 previews are kept (about 200 kB at most), so
-  browser memory stays small however long one browses;
-- Download links to the service with `download=1` for any size (up to the service's cap).
+- `assemblies` in `viewer_config.yaml` has the exact assembly (accession with version) of each genome.
+- Every sequence is checked before it is shown: the hapID of a block is the MD5 of its sequence.
+- NCBI allows 3 requests per second and IP address. A whole block is one request, because all its genomes have
+  the same sequence. ENA has the same accessions but gets slower along the chromosome (0.4 s at the start,
+  8.5 s at 457 Mb), so it is only the backup.
+- Graphs without public assemblies (Wheat30) have no FASTA buttons.
 
 ## Viewer URL reference
 
