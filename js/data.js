@@ -3,12 +3,15 @@
 
 export const MIN_THICKNESS = 6, THICKNESS_PER_SAMPLE = 2.666;   // same as build_viewer_data.py
 
+import { railStart, railEnd } from './geometry.js';
+
 export const state = {
     manifest: null,
     graph: null,          // manifest graph entry
     chrom: null,          // manifest chromosome entry
-    index: null,          // {starts, ends, tiles, has_coords}
+    index: null,          // {starts, ends, tiles, has_coords, has_lengths}
     segsByCol: [],        // per block: [seg] once its tile is loaded
+    longest: [],          // per block: length of its longest haplotype / length of the reference
     kOfCol: [],           // per block: Int32Array(samples) -> segment index or -1
     bridgesByTarget: new Map(),   // block -> [{src:[col,k], tgt:k, samples:[i]}]
     tiles: new Map(),     // tile number -> Promise
@@ -80,6 +83,7 @@ export async function openChromosome(graph, chrom) {
     state.index = null;
     state.segsByCol = [];
     state.kOfCol = [];
+    state.longest = [];
     state.bridgesByTarget = new Map();
     state.tiles = new Map();
     state.hashTiles = new Map();
@@ -118,18 +122,13 @@ export function loadTilesForRange(lo, hi) {
     return Promise.all(jobs);
 }
 
-const colWidthRef = { colWidth: 300, railWidth: 200 };
-export function setGeometry(colWidth, railWidth) { colWidthRef.colWidth = colWidth; colWidthRef.railWidth = railWidth; }
-
 function ingestTile(tile) {
     const S = state.graph.samples.length;
-    const { colWidth, railWidth } = colWidthRef;
     // last block (and segment) where each sample was seen, to find gaps (bridges) inside the tile
     const last = tile.entry.map(e => e ? [e[0], e[1]] : null);
     tile.segs.forEach((colSegs, j) => {
         const col = tile.c0 + j;
         const kOf = new Int32Array(S).fill(-1);
-        const centerX = col * colWidth;
         const segs = colSegs.map((rec, k) => {
             const [y, samples] = rec;
             const strands = (rec.length > 2 && rec[2]) ? rec[2] : null;  // null: all forward
@@ -139,13 +138,16 @@ function ingestTile(tile) {
             if (strands) for (const ch of strands) { if (ch === '+') pos++; else if (ch === '-') neg++; }
             else pos = samples.length;
             return {
+                len: tile.lens ? tile.lens[j][k] : 0,              // haplotype length, and the block's (reference)
+                refLen: state.index.ends[col] - state.index.starts[col] + 1,
                 col, k, y, samples, strands, placeholder,
                 base_t: MIN_THICKNESS + ((samples.length - 1) * THICKNESS_PER_SAMPLE),
                 is_mixed: pos > 0 && neg > 0, has_neg: neg > 0,
-                x1: centerX - railWidth / 2, x2: centerX + railWidth / 2,
+                get x1() { return railStart(this.col); }, get x2() { return railEnd(this.col); },
             };
         });
         state.segsByCol[col] = segs;
+        state.longest[col] = Math.max(1, ...segs.map(s => s.len / s.refLen));
         state.kOfCol[col] = kOf;
         // bridges: a sample present here, absent in the previous block, present before that
         const groups = new Map();

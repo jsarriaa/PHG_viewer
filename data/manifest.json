@@ -1,7 +1,7 @@
 {
- "build_id": "20261223144833",
- "built": "2026-12-23 14:44",
- "builder_commit": "7b6dcf8",
+ "build_id": "20261224145308",
+ "built": "2026-12-24 14:53",
+ "builder_commit": "2dbede9",
  "settings": {
   "tile_size": 1000,
   "preview_max_kb": 10,
@@ -996,7 +996,7 @@
    "stats": {
     "placeholder_pct": 4.73
    },
-   "built": "2026-12-23 14:41"
+   "built": "2026-12-24 14:49"
   },
   {
    "id": "Pan20_mmap_pro",
@@ -1376,7 +1376,7 @@
    "stats": {
     "placeholder_pct": 4.25
    },
-   "built": "2026-12-23 14:43"
+   "built": "2026-12-24 14:49"
   },
   {
    "id": "Pan20_gmap_geno",
@@ -1756,10 +1756,11 @@
    "stats": {
     "placeholder_pct": 3.73
    },
-   "built": "2026-12-23 14:44"
+   "built": "2026-12-24 14:50"
   },
   {
    "id": "Wheat30",
+   "barleygraph": null,
    "label": "Wheat30 (Tetraploid wheat)",
    "species": "Triticum turgidum",
    "reference": "IW143",
@@ -2075,18 +2076,17 @@
     "phg_version": "2.5",
     "built": "2026-10-07"
    },
-   "source_type": "phg",
-   "stats": {
-    "placeholder_pct": 7.46
-   },
-   "built": "2026-12-22 11:35",
    "reference_paper": {
     "text": "Unpublished"
    },
    "data_sources": [],
-   "barleygraph": null,
    "accessions": null,
-   "synonyms": {}
+   "synonyms": {},
+   "source_type": "phg",
+   "stats": {
+    "placeholder_pct": 7.46
+   },
+   "built": "2026-12-24 14:53"
   }
  ]
 }

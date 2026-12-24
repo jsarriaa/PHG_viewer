@@ -58,7 +58,7 @@ def write_fixture(d):
                     strand = "-"
                 if g == "G2" and i == 4:
                     chrom = "chr3"
-                f.write(f"{chrom}\t{off + b[0]}\t{off + b[1]}\t{strand}\tx\t{g}\tchr1\t{b[0]}\t{b[1]}\ty\n")
+                f.write(f"{chrom}\t{off + b[0]}\t{off + b[1]}\t{strand}\t{b[2 + GENOMES.index(g)]}\t{g}\tchr1\t{b[0]}\t{b[1]}\ty\n")
     with open(os.path.join(d, "genes.gff"), "w") as f:
         f.write("chr1\tsrc\tgene\t310\t390\t.\t-\t.\tID=geneA;Name=geneA\n")
         f.write("chr1\tsrc\tmRNA\t310\t390\t.\t-\t.\tID=geneA.1;Parent=geneA\n")
@@ -155,6 +155,18 @@ def test_joined_regions():
     bvd.build_chromosome("T", chrom, data, {"tile_size": 2}, out, "Ref")
     flat = [c for seg in load(os.path.join(out, "T", "chr1", "h001.json.gz"))["coords"][0] for c in seg]
     assert [821, 900, "chr1", [[900, 850], [840, 821]]] in flat
+    assert 71 in load(os.path.join(out, "T", "chr1", "t001.json.gz"))["lens"][0]        # the pieces, not 821-900
+
+
+def test_lengths():
+    _, _, _, cdir = build()
+    t0 = load(os.path.join(cdir, "t000.json.gz"))
+    assert load(os.path.join(cdir, "index.json.gz"))["has_lengths"] is True
+    assert t0["lens"] == [[100] * len(s) for s in t0["segs"]]
+    # length of each hapID as PHG has it, also when a genome has the same one in several blocks (once in its bed)
+    data = {"lengths": {"a": 90, "long": 290}, "coords": [[("chr1", 1, 100), None], [None, None], [None, None]]}
+    segs = [[{"key": k, "samples": [i]} for i, k in enumerate(row)] for row in (["ref1", "a"], ["b", "long"], ["b", "long"])]
+    assert bvd.segment_lengths(data, segs) == [[100, 90], [0, 290], [0, 290]]      # ref1: from its coordinates; b: unknown
 
 
 def test_accessions_and_synonyms():

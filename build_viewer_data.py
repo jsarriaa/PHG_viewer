@@ -3,7 +3,7 @@
 
 For each graph and chromosome it writes, under settings.out_dir (default data/):
   <graph>/<chrom>/index.json.gz   block coordinates and tile list (loaded when a chromosome is opened)
-  <graph>/<chrom>/t###.json.gz    tiles of blocks with segments and their precomputed layout
+  <graph>/<chrom>/t###.json.gz    tiles of blocks with segments, haplotype lengths and their precomputed layout
   <graph>/<chrom>/h###.json.gz    hapIDs and per-genome coordinates of the same blocks (loaded on demand)
   <graph>/genes.json.gz           merged gene index of the graph's annotation sources
 and data/manifest.json, which lists graphs, chromosomes, annotation sources and provenance.
@@ -40,7 +40,7 @@ MIN_THICKNESS = 6        # layout constants, same as the viewer (js/render.js)
 THICKNESS_PER_SAMPLE = 2.666
 PIPE_GAP = 15
 # haplotype made of several regions, in the ALT lines of an h.vcf (the regions are then quoted)
-JOINED_RE = re.compile(r'SampleName=([^,>]+).*?Regions="([^"]+)".*?RefRange=([^:,>]+):(\d+)')
+JOINED_RE = re.compile(r'##ALT=<ID=([^,>]+),.*?SampleName=([^,>]+),.*?Regions="([^"]+)".*?RefRange=([^:,>]+):(\d+)')
 
 
 def log(msg):
@@ -67,6 +67,7 @@ def clean_hash(h):
 #   samples: [names]; cols: [(start, end)] 1-based inclusive;
 #   cells: per block, per sample, hash or None; strands: per block, string with one char per sample (+ - ?)
 #   coords: per block, per sample, (chr, start, end[, regions]) or None   (only phg with beds)
+#   lengths: {hapID: bp} of the whole graph                                   (only phg with beds)
 #   anno: per block, [gene names] from the ranges file (non-intergenic)
 
 def load_legacy_chrom(path):
@@ -109,9 +110,11 @@ def load_ref_ranges(path):
 
 
 def load_hvcf_beds(bed_dir, chrom_filter=None):
-    """*.h.bed -> {(genome, ref_chr, ref_start): (chr, start, end, strand)}"""
+    """*.h.bed -> {(genome, ref_chr, ref_start): (chr, start, end, strand)}, {hapID: length}.
+    A genome with the same hapID in several blocks is only once in its bed, so the lengths go by hapID and are
+    read for all the chromosomes."""
     beds = sorted(glob.glob(os.path.join(bed_dir, "*.h.bed")))
-    out = {}
+    out, lengths = {}, {}
     for bf in beds:
         with open(bf) as f:
             for line in f:
@@ -120,11 +123,12 @@ def load_hvcf_beds(bed_dir, chrom_filter=None):
                 p = line.rstrip("\n").split("\t")
                 if len(p) < 9:
                     continue
+                lengths[p[4]] = int(p[2]) - int(p[1]) + 1
                 if chrom_filter and p[6] not in chrom_filter:
                     continue
                 out[(p[5], p[6], int(p[7]))] = (p[0], int(p[1]), int(p[2]), p[3])
     log(f"  read {len(beds)} .h.bed files, {len(out):,} genome blocks")
-    return out
+    return out, lengths
 
 
 def merge_regions(regions):
@@ -146,28 +150,27 @@ def merge_regions(regions):
 
 def load_joined_haplotypes(hvcf_dir, chrom_filter=None):
     """Haplotypes made of several regions, from the ALT lines of *.h.vcf.gz (Regions="r1,r2,..."):
-    {(genome, ref_chr, ref_start): (chr, start, end, strand, [[from, to], ...])}.
+    {(genome, ref_chr, ref_start): (chr, start, end, strand, [[from, to], ...])}, {hapID: length}.
     hvcf2bed.py writes the reference coordinates for them in the .h.bed, so these replace the bed's."""
-    out = {}
+    out, lengths = {}, {}
     files = sorted(glob.glob(os.path.join(hvcf_dir, "*.h.vcf.gz")))
     for path in files:
         with gzip.open(path, "rt") as f:
             for line in f:
                 if not line.startswith("##"):
                     break
-                m = JOINED_RE.search(line) if line.startswith("##ALT") else None
+                m = JOINED_RE.match(line) if 'Regions="' in line else None
                 if not m:
                     continue
-                genome, regions, ref_chr, ref_start = m.group(1), m.group(2), m.group(3), int(m.group(4))
-                if chrom_filter and ref_chr not in chrom_filter:
-                    continue
+                key, genome, regions, ref_chr, ref_start = *m.groups()[:4], int(m.group(5))
                 parts = []
                 for r in regions.split(","):
                     c, se = r.rsplit(":", 1)
                     b, e = se.split("-")
                     parts.append((c, int(b), int(e)))
                 parts = merge_regions(parts)
-                if len({p[0] for p in parts}) != 1:
+                lengths[key] = sum(abs(e - b) + 1 for _, b, e in parts)
+                if (chrom_filter and ref_chr not in chrom_filter) or len({p[0] for p in parts}) != 1:
                     continue
                 lo = min(min(b, e) for _, b, e in parts)
                 hi = max(max(b, e) for _, b, e in parts)
@@ -177,16 +180,17 @@ def load_joined_haplotypes(hvcf_dir, chrom_filter=None):
                                                      [[b, e] for _, b, e in parts])
     if files:
         log(f"  read {len(files)} .h.vcf.gz files, {len(out):,} haplotypes made of joined regions")
-    return out
+    return out, lengths
 
 
 def iter_phg_chroms(src, reference, chrom_filter=None):
     """Streams hapIDranges.tsv one chromosome at a time."""
     ref_ranges = load_ref_ranges(src["ref_ranges"])
-    beds = load_hvcf_beds(src["hvcf_bed_dir"], chrom_filter) if src.get("hvcf_bed_dir") else None
-    joined = {}
-    if beds is not None:
-        joined = load_joined_haplotypes(src["hvcf_bed_dir"], chrom_filter)
+    beds, joined, lengths = None, {}, None
+    if src.get("hvcf_bed_dir"):
+        beds, lengths = load_hvcf_beds(src["hvcf_bed_dir"], chrom_filter)
+        joined, joined_lengths = load_joined_haplotypes(src["hvcf_bed_dir"], chrom_filter)
+        lengths.update(joined_lengths)          # the bed has the reference's length for these
     with open(src["hapidranges"]) as f:
         header = f.readline().rstrip("\n").split("\t")
         samples = header[3:]
@@ -196,7 +200,7 @@ def iter_phg_chroms(src, reference, chrom_filter=None):
         def finish(chrom, b):
             return chrom, {"samples": samples, "cols": b["cols"], "cells": b["cells"],
                            "strands": b["strands"], "coords": b["coords"] if beds is not None else None,
-                           "anno": b["anno"]}
+                           "lengths": lengths, "anno": b["anno"]}
 
         for line in f:
             if line.startswith("#"):
@@ -279,6 +283,19 @@ def build_segments(chrom_data, placeholders="drop"):
                          "placeholder": k == UNALIGNED or k in PLACEHOLDERS})
         segs_by_col.append(segs)
     return keys_by_col, segs_by_col, n_placeholder
+
+
+def segment_lengths(chrom_data, segs_by_col):
+    """Per block, the length (bp) of the haplotype of each segment as PHG has it, 0 if unknown."""
+    lengths, coords = chrom_data["lengths"], chrom_data["coords"]
+    out = []
+    for c, segs in enumerate(segs_by_col):
+        col = []
+        for s in segs:
+            x = coords[c][s["samples"][0]]              # for the reference genome, if it has no bed
+            col.append(lengths.get(s["key"]) or (x[2] - x[1] + 1 if x else 0))
+        out.append(col)
+    return out
 
 
 def transitions_into(keys_by_col, c):
@@ -399,6 +416,13 @@ def load_annotation(name, conf):
 def write_json_gz(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if os.path.exists(path):             # unchanged content: keep the file, so git does not see a new version
+        try:
+            with gzip.open(path, "rb") as f:
+                if f.read() == data:
+                    return os.path.getsize(path)
+        except (OSError, EOFError):
+            pass
     with gzip.open(path, "wb", compresslevel=9) as f:
         f.write(data)
     return os.path.getsize(path)
@@ -420,6 +444,7 @@ def build_chromosome(gid, chrom, chrom_data, settings, out_dir, reference):
 
     keys_by_col, segs_by_col, n_placeholder = build_segments(chrom_data, placeholders)
     compute_layout(keys_by_col, segs_by_col)
+    lens = segment_lengths(chrom_data, segs_by_col) if chrom_data.get("lengths") else None
 
     # per block: segment index of every sample (after layout sort), for transitions and bridges in the viewer
     k_of = []
@@ -483,6 +508,8 @@ def build_chromosome(gid, chrom, chrom_data, settings, out_dir, reference):
                     n_bridges += 1
                 last_seen[i] = (c, k)
         tile = {"c0": c0, "cols": [list(x) for x in cols[c0:c1 + 1]], "segs": tsegs, "entry": entry}
+        if lens:
+            tile["lens"] = lens[c0:c1 + 1]
         sizes.append(write_json_gz(os.path.join(cdir, f"t{t:03d}.json.gz"), tile))
         h = {"c0": c0, "hash": thash}
         if has_coords:
@@ -497,7 +524,8 @@ def build_chromosome(gid, chrom, chrom_data, settings, out_dir, reference):
         tiles.append(tinfo)
 
     index = {"graph": gid, "chrom": chrom, "starts": [c[0] for c in cols], "ends": [c[1] for c in cols],
-             "tile_size": tile_size, "tiles": tiles, "has_coords": has_coords}
+             "tile_size": tile_size, "tiles": tiles, "has_coords": has_coords,
+             "has_lengths": bool(lens)}
     sizes.append(write_json_gz(os.path.join(cdir, "index.json.gz"), index))
 
     # placements = genome blocks with a hapID, including dropped placeholders

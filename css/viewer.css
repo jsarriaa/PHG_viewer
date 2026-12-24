@@ -20,6 +20,9 @@
     /* Darker pipes for light mode */
     --pipe-fill: #d1d5db;
     --pipe-hover: #9ca3af;
+    --len-bar: #8f9bad;
+    --wire: #888;
+    --wire-on-bar: #3f4a5a;
 
     --tooltip-bg: rgba(255, 255, 255, 0.98);
     --tooltip-border: #cccccc;
@@ -48,6 +51,9 @@
     /* Lighter pipes for dark mode */
     --pipe-fill: #2d3748;
     --pipe-hover: #4a5568;
+    --len-bar: #64779a;
+    --wire: #888;
+    --wire-on-bar: #dbe4f0;
 
     --tooltip-bg: rgba(0, 0, 0, 0.95);
     --tooltip-border: #444444;
@@ -68,6 +74,8 @@ body { font-family: sans-serif; margin: 0; background: var(--bg-color); color: v
 }
 #viewer:active { cursor: grabbing; }
 #viewer svg { display: block; }
+/* without this Chrome re-fits the font of every rotated gene name at each zoom step, and sometimes hangs */
+#viewer svg text { text-rendering: geometricPrecision; }
 
 select, input[type="number"], input[type="text"] { background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border); padding: 5px; height: 32px; border-radius: 4px; outline: none; box-sizing: border-box; }
 select:disabled, input:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -124,6 +132,15 @@ button:hover { background: #2980b9; }
 /* Connectors and Pipes */
 .transition-ribbon { fill: var(--pipe-fill); cursor: pointer; transition: fill 0.2s; }
 .base-pipe { fill: var(--pipe-fill); transition: fill 0.2s; }
+.inner-wire { stroke: var(--wire); }
+
+/* real length: a bar per haplotype over its pipe, and the reference's length as a mark */
+.inner-wire.on-bar { stroke: var(--wire-on-bar); }
+.len-bar { fill: var(--len-bar); pointer-events: none; }
+.len-cut { stroke: var(--bg-color); stroke-width: 2.5px; fill: none; pointer-events: none; }
+.len-text { font-size: 10px; font-family: monospace; fill: var(--text-color); stroke: var(--bg-color); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.ref-mark { stroke: var(--primary-color); stroke-width: 1px; opacity: 0.7; pointer-events: none; }
+.ref-mark-text { font-size: 11px; font-family: monospace; fill: var(--primary-color); text-anchor: middle; pointer-events: none; }
 
 #tooltip { position: absolute; background: var(--tooltip-bg); padding: 12px; border-radius: 8px; border: 1px solid var(--tooltip-border); color: var(--tooltip-text); font-size: 13px; max-width: 400px; display: none; pointer-events: none; z-index: 10; box-shadow: 0px 8px 20px rgba(0,0,0,0.15); line-height: 1.4; transition: background 0.3s, color 0.3s; }
 

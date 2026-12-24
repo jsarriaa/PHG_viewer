@@ -57,6 +57,13 @@ What the drawing means:
 |------|---------|
 | Dashed wire | genome on the reverse strand in that block |
 | Dotted line | a highlighted genome is absent in the blocks it skips |
+| Dark bar | length of the haplotype, to scale with the reference in that block |
+| Vertical line | length of the reference (written above it) |
+| `//` | haplotype more than twice as long as the reference: the bar is cut there |
+
+**Equal size / Real length** switches the lengths off and on. Blocks are wider for longer ranges, on a logarithmic
+scale (they go from 500 bp to several Mb): the reference's length is written above each one. Lengths are written on
+haplotypes that differ more than 20% from the reference.
 
 ## Repository layout
 

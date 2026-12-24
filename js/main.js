@@ -2,8 +2,8 @@
 import { openFasta, accessionOf } from './sequence.js';
 import { state, loadManifest, graphById, chromByName, genomeIndex, genomesOfGraph, openChromosome, loadGenes, columnIndexForPosition, segmentDetails,
          sampleName } from './data.js';
-import { view, initView, clearView, render, updateHighlights, drawHits, goToColumns, visibleColumnRange,
-         colorScale, escapeHtml, colWidth } from './render.js';
+import { view, initView, clearView, render, layoutColumns, setRealLength, updateHighlights, drawHits, goToColumns, visibleColumnRange,
+         colorScale, escapeHtml, lengthText } from './render.js';
 import { searchGenes, sourceInfo } from './genes.js';
 import { parseAlignments, resolveHit, hitsToParam } from './a2g.js';
 
@@ -27,6 +27,19 @@ try {
     if (saved) applyTheme(saved);
     else if (window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
 } catch (e) {}
+
+// ---------------------------------------------------------------- real length / equal size
+
+function applyLengths(real) {
+    setRealLength(real);
+    $('lengthToggle').innerText = real ? 'Equal size' : 'Real length';
+    $('lengthToggle').title = real ? 'All the blocks and haplotypes with the same size' : 'Blocks and haplotypes drawn with their length';
+}
+$('lengthToggle').addEventListener('click', () => {
+    applyLengths(!view.realLength);
+    try { localStorage.setItem('lengths', view.realLength ? 'real' : 'equal'); } catch (e) {}
+});
+try { applyLengths(localStorage.getItem('lengths') !== 'equal'); } catch (e) { applyLengths(true); }
 
 // ---------------------------------------------------------------- status
 
@@ -176,9 +189,11 @@ async function selectChromosome(name, { fromUrl = false } = {}) {
     const t0 = performance.now();
     const index = await openChromosome(state.graph, chrom);
     if (!index) return;
+    layoutColumns();
     await Promise.all(view.hits.filter(h => !h.problemKind && h.graphChrom === name).map(resolveHit));
     if (view.hits.length) alignReport();
     setChromosomeControlsEnabled(true);
+    $('lengthToggle').disabled = !index.has_lengths;
     renderGenomeList();
     updateOverview();
     if (!fromUrl) {
@@ -449,7 +464,7 @@ view.onBlockClick = async seg => {
     panel.innerHTML = `<span class="close" data-close="blockPanel">✕</span>
         <h3>Block ${state.chrom.name}:${formatBp(starts[seg.col])}-${formatBp(ends[seg.col])}</h3>
         <div class="note">hapID <code>${escapeHtml(det.hash || '?')}</code></div>
-        <div class="note">${seg.samples.length} genomes</div>
+        <div class="note">${seg.samples.length} genomes${seg.len ? ` · length ${lengthText(seg)}` : ''}</div>
         <div class="row-actions"><button class="copy-btn" id="copyBlock">Copy table (TSV)</button>
         <button class="copy-btn theme-btn" id="highlightBlock">Highlight these genomes</button>
         ${anyFasta ? '<button class="copy-btn theme-btn" id="fastaBlock" title="Sequences of all genomes in this block">FASTA</button>' : ''}</div>
