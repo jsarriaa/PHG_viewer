@@ -18,7 +18,7 @@ import sys
 import urllib.request
 from urllib.parse import quote
 
-VIEWER = "https://jsarriaa.github.io/barleygraph_phg_viwer/"
+VIEWER = "https://jsarriaa.github.io/PHG_viewer/"
 BARLEYGRAPH_FORM = "https://barleymap.eead.csic.es/barleymap/graph/"
 
 

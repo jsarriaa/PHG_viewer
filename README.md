@@ -1,9 +1,9 @@
-# barleygraph_phg_viwer
+# PHG_viewer
 
 Static browser viewer for PHGv2 pangenome graphs: haplotype blocks along the reference, the genomes that
 share each haplotype, genes, and alignment hits from align2graph / barleymap.
 
-> Website: https://jsarriaa.github.io/barleygraph_phg_viwer/
+> Website: https://jsarriaa.github.io/PHG_viewer/
 
 ## Graphs
 

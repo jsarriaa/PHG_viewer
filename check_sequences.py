@@ -21,7 +21,7 @@ import urllib.request
 from collections import defaultdict
 
 NCBI = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id={}&rettype=fasta&retmode=text"
-        "&seq_start={}&seq_stop={}&tool=barleygraph_phg_viewer")
+        "&seq_start={}&seq_stop={}&tool=PHG_viewer")
 COMPLEMENT = str.maketrans("ACGTRYKMBVDH", "TGCAYRMKVBHD")
 
 

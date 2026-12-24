@@ -25,7 +25,7 @@ const CACHE_SIZE = 20;
 const NCBI_GAP_MS = 350;          // NCBI allows 3 requests per second
 const SOURCES = [
     // timeout: without receiving anything
-    { name: 'NCBI', timeout: 10000, url: (acc, s, e) => `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=${acc}&rettype=fasta&retmode=text&seq_start=${s}&seq_stop=${e}&tool=barleygraph_phg_viewer` },
+    { name: 'NCBI', timeout: 10000, url: (acc, s, e) => `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=${acc}&rettype=fasta&retmode=text&seq_start=${s}&seq_stop=${e}&tool=PHG_viewer` },
     { name: 'ENA', timeout: 20000, url: (acc, s, e) => `https://www.ebi.ac.uk/ena/browser/api/fasta/${acc}?range=${s}-${e}` },
 ];
 
