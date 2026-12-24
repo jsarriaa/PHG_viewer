@@ -29,7 +29,7 @@ const SOURCES = [
     { name: 'ENA', timeout: 20000, url: (acc, s, e) => `https://www.ebi.ac.uk/ena/browser/api/fasta/${acc}?range=${s}-${e}` },
 ];
 
-const cache = new Map();          // "accession:start-end" -> Uint8Array, oldest first
+const cache = new Map();          // "accession:start-end" -> {seq, name, url}, oldest first
 let pending = null;               // AbortController of the request in flight
 let openId = 0;                   // which FASTA window is showing
 let lastNcbi = 0;
@@ -106,16 +106,17 @@ function reverseComplement(seq) {
     return out;
 }
 
-// Forward strand of accession:start-end from the first source that answers
+// Forward strand of accession:start-end from the first source that answers: {seq, name: 'NCBI'|'ENA', url}
 async function fetchRegion(acc, start, end, signal, onStatus) {
     const key = `${acc}:${start}-${end}`;
     if (cache.has(key)) {
-        const seq = cache.get(key);
-        cache.delete(key); cache.set(key, seq);          // most recently used last
-        return seq;
+        const hit = cache.get(key);
+        cache.delete(key); cache.set(key, hit);          // most recently used last
+        return hit;
     }
     const n = end - start + 1, errors = [];
     for (const src of SOURCES) {
+        const url = src.url(acc, start, end);
         const progress = got => { if (n > 200000) onStatus(`Loading the sequence from ${src.name}… ${Math.min(99, Math.floor(100 * got / (n * 1.015)))}%`); };
         for (let attempt = 0; attempt < 3; attempt++) {
             onStatus(`Loading the sequence from ${src.name}…${errors.length ? ' (NCBI did not answer; this one is slower)' : ''}`);
@@ -125,12 +126,12 @@ async function fetchRegion(acc, start, end, signal, onStatus) {
                     lastNcbi = Math.max(Date.now(), lastNcbi + NCBI_GAP_MS);
                     if (wait > 0) await sleep(wait, signal);
                 }
-                const seq = parseFasta(await download(src.url(acc, start, end), src.timeout, signal, progress), n);
+                const got = { seq: parseFasta(await download(url, src.timeout, signal, progress), n), name: src.name, url };
                 if (n <= previewMax()) {
-                    cache.set(key, seq);
+                    cache.set(key, got);
                     while (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
                 }
-                return seq;
+                return got;
             } catch (err) {
                 if (err.name === 'AbortError') throw err;
                 if (err.status === 429 && attempt < 2) { await sleep(1100, signal); continue; }   // too many requests
@@ -142,20 +143,21 @@ async function fetchRegion(acc, start, end, signal, onStatus) {
     throw new Error(errors.join('; '));
 }
 
-// Haplotype of a record in the orientation of the graph (the reference's), checked against its hapID
+// Haplotype of a record in the orientation of the graph (the reference's), checked against its hapID, and where
+// it came from: {seq, name, url}
 async function haplotype(r, hash, signal, onStatus) {
-    const fwd = await fetchRegion(r.acc, r.start, r.end, signal, onStatus);
+    const { seq: fwd, name, url } = await fetchRegion(r.acc, r.start, r.end, signal, onStatus);
     if (r.regions) {
         const parts = r.regions.map(([b, e]) => b <= e ? fwd.subarray(b - r.start, e - r.start + 1)
             : reverseComplement(fwd.subarray(e - r.start, b - r.start + 1)));
         const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
         let o = 0;
         for (const p of parts) { out.set(p, o); o += p.length; }
-        return out;
+        return { seq: out, name, url };
     }
     const seq = r.strand === '-' ? reverseComplement(fwd) : fwd;
     if (hash && md5(seq) !== hash) throw Object.assign(new Error('mismatch'), { mismatch: true });
-    return seq;
+    return { seq, name, url };
 }
 
 function wrap(seq) {
@@ -204,12 +206,14 @@ export async function openFasta(records, { title, block, hash }) {
     copy.title = canPreview ? 'Loading…' : 'Too large to preview: use Download';
     dl.title = canDownload ? '' : 'Too large: download the genomes one by one';
 
+    let note = '';                // origin and check of the sequence loaded (HTML)
     // -> FASTA as Blob parts (the genomes of a block share the bytes of the sequence)
     const load = async () => {
         cancelPending();
         const ctrl = pending = new AbortController();
         try {
-            const seq = wrap(await haplotype(source, hash, ctrl.signal, status));
+            const got = await haplotype(source, hash, ctrl.signal, status), seq = wrap(got.seq);
+            note = noteOf(got);
             return recs.flatMap(r => [`>${r.genome} ${r.chr}:${r.start}-${r.end}(${r.strand}) hapID=${hash} accession=${r.acc} graph=${graph}${r.regions ? ` pieces=${r.regions.length}` : ''}\n`, seq]);
         } finally {
             if (pending === ctrl) pending = null;
@@ -221,9 +225,11 @@ export async function openFasta(records, { title, block, hash }) {
             : `Could not load the sequence (${esc(err.message)}). Try again in a moment.`);
         copy.title = 'No sequence loaded';
     };
-    const note = source.regions
-        ? 'PHG stores this haplotype in pieces, so its sequence cannot be checked against its hapID.'
-        : 'Checked: the MD5 of the sequence is the hapID.';
+    // The link is the request itself, so it gives the assembly's + strand
+    const noteOf = ({ name, url }) => `Sequence${recs.length > 1 ? ` of ${esc(source.genome)}` : ''} from ` +
+        `<a href="${esc(url)}" target="_blank" rel="noopener" title="The request used to get this sequence">${name}</a>` +
+        (source.regions ? ' (the link gives the whole region on the + strand). PHG stores this haplotype in pieces, so its sequence cannot be checked against its hapID.'
+            : `${source.strand === '-' ? ' (the link gives the + strand; here it is reverse complemented)' : ''}. Checked: the MD5 of the sequence is the hapID.`);
     const save = parts => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(parts, { type: 'text/x-fasta' }));
@@ -260,7 +266,7 @@ export async function openFasta(records, { title, block, hash }) {
             const area = document.createElement('textarea');
             area.className = 'seq'; area.readOnly = true; area.value = text;
             const small = document.createElement('div');
-            small.className = 'note'; small.textContent = note;
+            small.className = 'note'; small.innerHTML = note;
             body.replaceChildren(area, small);
             copy.disabled = dl.disabled = false; copy.title = dl.title = '';
             copy.onclick = () => navigator.clipboard.writeText(text).then(() => {

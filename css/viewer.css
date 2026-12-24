@@ -173,6 +173,7 @@ button:hover { background: #2980b9; }
 .modal-box.side-panel { position: relative; right: auto; top: auto; width: min(900px, 92vw); max-height: 85vh; }
 .modal-box textarea.seq { height: 50vh; white-space: pre; }
 .modal-box .seq-list { font-family: monospace; font-size: 12px; margin: 6px 0; max-height: 18vh; overflow-y: auto; }
+.modal-box a { color: var(--primary-color, #2980b9); }
 .wip { border-left: 3px solid #f39c12; background: rgba(243,156,18,0.12); padding: 8px 10px; margin: 8px 0; border-radius: 4px; }
 .warn { border-left: 3px solid #e74c3c; background: rgba(231,76,60,0.12); padding: 8px 10px; margin: 8px 0; border-radius: 4px; }
 .fasta-btn { height: 18px; padding: 0 5px; font-size: 10px; }

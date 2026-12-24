@@ -49,8 +49,7 @@ The **About** button in the viewer shows the publication, the data sources and h
   The hits are marked on the graph and kept in the URL.
 - **From barleygraph**: a barleygraph result row (graph name, `chr`, `start`, `end`, other alignments) opens
   the viewer as it is: `?Pan20_mmap_pro/chr4H/604175958-604219314&hits=chr4H@Igri:602527414-602529082(-);...`.
-- Every view has its own URL, so the address bar can be shared. The URL parameters are described in
-  [docs/barleygraph_integration_ideas.md](docs/barleygraph_integration_ideas.md) (for links from barleygraph or align2graph).
+- Every view has its own URL, so the address bar can be shared.
 
 What the drawing means:
 
@@ -71,7 +70,6 @@ Makefile               build, tests and checks in one command
 index.html, css/, js/  the viewer (plain ES modules, no build step)
 data/                  generated: manifest.json and per graph/chromosome tiles (do not edit)
 sources/               gene tables used by the config (MorexV3 PGSB, PanBaRT20), chromosome accessions of the assemblies
-docs/barleygraph_integration_ideas.md   integration with barleygraph and the viewer URL parameters
 tests/                 unit tests of the build and layout check against the previous viewer
 ```
 
